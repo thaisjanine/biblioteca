@@ -86,6 +86,16 @@ dialog::backdrop{background:rgba(30,20,10,.55)}
 .months{height:200px}
 .months .lb{display:flex;flex-direction:column;align-items:center;line-height:1.15;margin-bottom:3px}
 .months .lb b{font-size:11px}.months .lb em{font-style:normal;font-size:10px;color:var(--muted)}
+
+.strip{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.strip .it{flex:none;width:112px;cursor:pointer;scroll-snap-align:start}
+.strip .it .cover{border-radius:5px}
+.strip .it p{font-size:11px;line-height:1.25;margin:5px 0 0;color:var(--ink)}
+.strip .tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.strip .tags span{font-size:10px;background:var(--wine);color:#fff;border-radius:999px;padding:1px 6px}
+.bars div.cl{cursor:pointer;border-radius:6px}.bars div.cl:hover,.bars div.cl.on{background:#EFE6D6}
+.sel{margin-top:10px}
+.strip .badge,.strip .heart{display:none}
 footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 </style>
 </head>
@@ -100,7 +110,6 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 <div id="msg">Carregando a planilha…</div>
 
 <section id="viewN" hidden>
-  <div class="stats" id="stats"></div>
   <div class="years" id="years"></div>
 <section class="panel" id="yearPanel">
   <h2 id="yTitle"></h2>
@@ -113,6 +122,7 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 </section>
 
 <section id="viewE">
+<div class="stats" id="stats"></div>
 <div class="controls">
   <div class="search"><span class="muted">⌕</span><input id="q" placeholder="Buscar título, autor, editora, país…" autocomplete="off"></div>
   <div class="filters">
@@ -238,21 +248,32 @@ function renderYears(){
   renderYear();
 }
 
+const FISICO = ['Paperback','Hardcover','Flexi','Empréstimo','Físico','Capa dura','Brochura'];
+function fmtLeitura(b){
+  if (b.fmt === 'Audible') return 'Áudio';
+  if (b.fmt === 'Kindle') return 'E-book';
+  if (FISICO.includes(b.fmt)) return 'Físico';
+  if (b.fmt) return b.fmt;
+  return b.tenho === 'Sim' ? 'Físico' : 'E-book';
+}
+const origem = b => b.pais ? (b.pais === 'Brasil' ? 'Brasileira' : 'Estrangeira') : '';
 function renderYear(){
-  const p = $('#yearPanel');
-  if (!YEAR){ p.classList.remove('show'); return; }
-  p.classList.add('show'); $('#yTitle').textContent = YEAR;
-  const L = BOOKS.filter(b => leuNoAno(b, YEAR));
-  const rel = L.filter(b => !(isLido(b) && b.anoLido===YEAR)).length;
+  const p = $('#yearPanel'); p.classList.add('show');
+  $('#yTitle').textContent = YEAR || 'Todos os anos';
+  const L = YEAR ? BOOKS.filter(b => leuNoAno(b, YEAR)) : BOOKS.filter(isLido);
+  const rel = YEAR ? L.filter(b => !(isLido(b) && b.anoLido===YEAR)).length : 0;
   const notas = L.filter(b => b.nota), media = notas.length ? (sum(notas, b => b.nota)/notas.length).toFixed(1).replace('.',',') : '–';
   const aut = L.filter(b => ['Mulher','Homem','Misto'].includes(b.aut)), mulher = aut.length ? Math.round(100*aut.filter(b => b.aut==='Mulher').length/aut.length)+'%' : '–';
   const paises = new Set(L.map(b => b.pais).filter(Boolean)).size;
+  const cF = k => L.filter(b => fmtLeitura(b) === k).length;
+  const br = L.filter(b => origem(b) === 'Brasileira').length, es = L.filter(b => origem(b) === 'Estrangeira').length;
   const mini = a => a.map(([v,l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('#yRead').innerHTML = mini([[L.length, 'livros lidos' + (rel ? ` (${rel} releitura${rel>1?'s':''})` : '')], [nf.format(sum(L, b => b.pag)), 'páginas'], [media, 'nota média'],
-    [L.filter(b => b.fav).length, 'favoritos'], [mulher, 'escritos por mulheres'], [paises, 'países']]);
-  const C = BOOKS.filter(b => b.anoCompra === YEAR);
-  $('#yBuy').innerHTML = mini([[C.length, 'livros comprados'], [money(sum(C, b => b.brl), 'BRL'), 'em reais'], [money(sum(C, b => b.aud), 'AUD'), 'em AU$'],
-    [kg(sum(C, b => b.peso)), 'de peso'], [C.filter(b => b.st==='Lido').length, 'já lidos'], [C.filter(b => b.fmt==='Kindle').length, 'e-books (Kindle)']]);
+    [L.filter(b => b.fav).length, 'favoritos'], [mulher, 'escritos por mulheres'], [paises, 'países'],
+    [`${cF('Físico')} · ${cF('E-book')} · ${cF('Áudio')}`, 'físico · e-book · áudio'],
+    [`${br} · ${es}`, `brasileiros · estrangeiros` + (br+es ? ` (${Math.round(100*br/(br+es))}% BR)` : '')]]);
+  const C = YEAR ? BOOKS.filter(b => b.anoCompra === YEAR) : BOOKS.filter(b => b.anoCompra);
+  $('#yBuy').innerHTML = mini([[C.length, 'livros comprados'], [money(sum(C, b => b.brl), 'BRL'), 'gasto em reais'], [money(sum(C, b => b.aud), 'AUD'), 'gasto em AU$']]);
   renderRetro(L);
 }
 
@@ -274,7 +295,7 @@ function renderRetro(L){
     const nDias = (new Date(y,11,31) - new Date(y,0,1))/864e5 + 1;
     const porMes = Array(12).fill(0); D.forEach(e => porMes[e.d.getMonth()] += e.pag);
     const mm = porMes.indexOf(Math.max(...porMes));
-    h += mini([[hm(ler+ouv), 'de leitura no total'], [hm(ler), 'lendo (físico e Kindle)'], [hm(ouv), 'ouvindo (Audible)'],
+    h += mini([[hm(ler+ouv), 'de leitura no total'], [hm(ler), 'lendo (físico e e-book)'], [hm(ouv), 'ouvindo (Audible)'],
                [dias.size, `dias com leitura (${Math.round(100*dias.size/nDias)}% do ano)`], [best, 'dias seguidos (maior sequência)'], [dias.size ? hm((ler+ouv)/dias.size) : '–', 'por dia de leitura, em média']]);
     h += `<p class="note">Tempo calculado pelo Diário: páginas × ritmo do livro (ou ${RITMO_PADRAO} seg/pág). Mês mais forte: ${MES[mm]} (${nf.format(porMes[mm])} páginas). Datas futuras do Diário são previsões e já entram na conta.</p>`;
     // calendário
@@ -301,23 +322,35 @@ function renderRetro(L){
     L.forEach(b => { if (b.fim && b.fim.getFullYear()===y){ const k = b.fim.getMonth(); pm[k] += b.pag||0; lm[k]++; mm2[k] += (b.pag||0)*(b.ritmo||RITMO_PADRAO)/60; } });
     if (lm.some(Boolean)) h += '<h3>Páginas por mês</h3>' + monthBars(pm, lm, mm2) + '<p class="note">Pelo mês de conclusão de cada livro; horas estimadas.</p>';
   }
-  // destaques
+  // destaques: faixa de capas
   const comPag = L.filter(b => b.pag), longo = comPag.slice().sort((a,b) => b.pag-a.pag)[0], curto = comPag.slice().sort((a,b) => a.pag-b.pag)[0];
   const vel = L.filter(b => b.ini && b.fim && b.pag && b.fmt !== 'Audible').map(b => ({b, v: b.pag/((b.fim-b.ini)/864e5 + 1)})).sort((a,b) => b.v-a.v)[0];
-  const notaMax = Math.max(0, ...L.map(b => b.nota||0)), melhores = L.filter(b => b.nota === notaMax && notaMax);
-  const li = [];
-  if (longo) li.push(`Mais longo: <b>${esc(longo.t)}</b> (${nf.format(longo.pag)} pág.)`);
-  if (curto && curto !== longo) li.push(`Mais curto: <b>${esc(curto.t)}</b> (${nf.format(curto.pag)} pág.)`);
-  if (vel) li.push(`Mais rápido: <b>${esc(vel.b.t)}</b> (${vel.v.toFixed(0)} pág./dia)`);
-  if (melhores.length) li.push(`Maior nota (${notaMax}): ${melhores.map(b => `<b>${esc(b.t)}</b>`).join(', ')}`);
-  const favs = L.filter(b => b.fav); if (favs.length) li.push(`Favoritos: ${favs.map(b => `<b>${esc(b.t)}</b>`).join(', ')}`);
-  if (li.length) h += '<h3>Destaques</h3><ul class="lst">' + li.map(x => `<li>${x}</li>`).join('') + '</ul>';
-  // perfil
-  const bars = (t, arr) => { if (!arr.length) return ''; const mx = arr[0][1]; return `<div><div class="muted" style="font-size:13px;margin:10px 0 4px">${t}</div><div class="bars">${arr.map(([k,v]) => `<div><span>${esc(k)}</span><i style="width:${100*v/mx}%"></i><span>${v}</span></div>`).join('')}</div></div>`; };
-  h += '<h3>Perfil das leituras</h3><div class="cols">' +
-    bars('Densas × leves', topN(L, b => b.tipo, 3)) + bars('Formato', topN(L, b => b.fmt === 'Audible' ? 'Audible' : b.fmt === 'Kindle' ? 'Kindle' : b.fmt ? 'Físico' : '', 3)) +
-    bars('Idiomas', topN(L, b => b.idi, 5)) + bars('Países', topN(L, b => b.pais, 6)) + bars('Autores', topN(L, b => b.a, 6)) + bars('Gêneros', topN(L, b => b.gen, 6)) + '</div>';
+  const notaMax = Math.max(0, ...L.map(b => b.nota||0));
+  const tags = b => { const t = []; if (b === longo) t.push('mais longo'); if (b === curto && curto !== longo) t.push('mais curto'); if (vel && b === vel.b) t.push(`mais rápido · ${vel.v.toFixed(0)} pág/dia`);
+    if (notaMax && b.nota === notaMax) t.push(`nota ${notaMax}`); if (b.fav) t.push('♥ favorito'); return t; };
+  const ord = L.slice().sort((a,b) => (tags(b).length - tags(a).length) || ((b.fim||0) - (a.fim||0)));
+  h += `<h3>Destaques</h3>` + strip(ord, tags) + '<p class="note">Livros com selo primeiro; deslize para ver todos. Toque numa capa para abrir a ficha.</p>';
+  // perfil clicável
+  RL = L;
+  const bars = (t, key, arr) => { if (!arr.length) return ''; const mx = arr[0][1]; return `<div><div class="muted" style="font-size:13px;margin:10px 0 4px">${t}</div><div class="bars">${arr.map(([k,v]) => `<div class="cl" data-key="${key}" data-v="${esc(k)}"><span>${esc(k)}</span><i style="width:${100*v/mx}%"></i><span>${v}</span></div>`).join('')}</div></div>`; };
+  h += '<h3>Perfil das leituras</h3><p class="note" style="margin-top:-4px">Toque numa linha para ver os livros.</p><div class="sel" id="sel"></div><div class="cols">' +
+    bars('Formato', 'formato', topN(L, fmtLeitura, 4)) + bars('Literatura', 'origem', topN(L, origem, 2)) +
+    bars('Países', 'pais', topN(L, b => b.pais, 8)) + bars('Autores', 'autor', topN(L, b => b.a, 8)) +
+    bars('Densas × leves', 'tipo', topN(L, b => b.tipo, 3)) + bars('Idiomas', 'idioma', topN(L, b => b.idi, 5)) + bars('Gêneros', 'genero', topN(L, b => b.gen, 8)) + '</div>';
   $('#retro').innerHTML = h;
+  $('#retro').querySelectorAll('.bars .cl').forEach(el => el.onclick = () => {
+    const on = el.classList.contains('on'); $('#retro').querySelectorAll('.bars .cl').forEach(x => x.classList.remove('on'));
+    if (on){ $('#sel').innerHTML = ''; return; }
+    el.classList.add('on'); const f = CHAVES[el.dataset.key], v = el.dataset.v, B = RL.filter(b => f(b) === v);
+    $('#sel').innerHTML = `<div class="muted" style="font-size:13px">${esc(v)} · ${B.length} livro${B.length>1?'s':''} <a href="#numeros" onclick="event.preventDefault();this.closest('.sel').innerHTML='';document.querySelectorAll('.bars .cl.on').forEach(x=>x.classList.remove('on'))">fechar</a></div>` + strip(B, () => []);
+    $('#sel').scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
+}
+let RL = [];
+const CHAVES = {formato: fmtLeitura, origem, pais: b => b.pais, autor: b => b.a, tipo: b => b.tipo, idioma: b => b.idi, genero: b => b.gen};
+function strip(arr, tags){
+  return '<div class="strip">' + arr.map(b => { const i = BOOKS.indexOf(b), t = tags(b);
+    return `<div class="it" onclick="abrir(${i})">${coverHTML(b, i)}<p>${esc(b.t)}</p>${t.length ? `<div class="tags">${t.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</div>`; }).join('') + '</div>';
 }
 function monthBars(pags, livros, mins){
   const mx = Math.max(1, ...pags), hh = m => m >= 60 ? Math.round(m/60) + 'h' : (m ? Math.round(m) + 'min' : '');
