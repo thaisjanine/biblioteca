@@ -96,6 +96,19 @@ dialog::backdrop{background:rgba(30,20,10,.55)}
 .bars div.cl{cursor:pointer;border-radius:6px}.bars div.cl:hover,.bars div.cl.on{background:#EFE6D6}
 .sel{margin-top:10px}
 .strip .badge,.strip .heart{display:none}
+
+.proj{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.pc{background:var(--paper);border-radius:12px;padding:12px 14px;cursor:pointer;border:2px solid transparent}
+.pc.on{border-color:var(--wine)}
+.pc b{font:600 18px Fraunces,serif;display:block}.pc span{font-size:12px;color:var(--muted)}
+.pb{height:8px;border-radius:4px;background:#E6DCCB;margin-top:8px;overflow:hidden}.pb i{display:block;height:100%;background:var(--wine)}
+.strip .it.pend .cover{filter:grayscale(1);opacity:.45}
+.mapa{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:760px){.mapa{grid-template-columns:1fr}}
+.svgm svg{width:100%;height:auto;display:block}
+.svgm path{stroke:#fff;stroke-width:.6;cursor:pointer;transition:opacity .15s}
+.svgm.br path{stroke-width:1}
+.svgm path:hover{opacity:.75}.svgm path.on{stroke:var(--ink);stroke-width:1.6}
 footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 </style>
 </head>
@@ -105,7 +118,7 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
   <div class="kicker">Biblioteca pessoal</div>
   <h1>A estante da <em>Thaís</em></h1>
   <p class="muted" id="upd"></p>
-  <nav class="nav"><a href="#" class="chip on" id="navE">Estante</a><a href="#numeros" class="chip" id="navN">Números e retrospectiva</a></nav>
+  <nav class="nav"><a href="#" class="chip on" id="navE">Estante</a><a href="#numeros" class="chip" id="navN">Números e retrospectiva</a><a href="#projetos" class="chip" id="navP">Projetos</a></nav>
 </header>
 <div id="msg">Carregando a planilha…</div>
 
@@ -119,6 +132,18 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
   </div>
   <div class="retro" id="retro"></div>
 </section>
+</section>
+
+<section id="viewP" hidden>
+  <div class="panel show"><h2>Projetos de leitura</h2><div class="proj" id="projs"></div><div class="sel" id="selP"></div></div>
+  <div class="panel show"><h2>Um livro de cada estado</h2><p class="muted" id="ufResumo" style="margin-top:-6px"></p>
+    <div class="mapa"><div id="mapaBR" class="svgm br"></div><div><div class="sel" id="selBR"><p class="muted">Toque num estado para ver os livros.</p></div><p class="note" id="ufFaltam"></p></div></div>
+    <div class="legend"><span><i style="background:var(--wine)"></i>já li</span><span><i style="background:#E7B59A"></i>tenho/na lista, não li</span><span><i style="background:#E6DCCB"></i>nenhum livro</span></div>
+    <p class="note">Estado de nascimento do autor (coluna "Estado (BR)" da planilha).</p></div>
+  <div class="panel show"><h2>Volta ao mundo</h2><p class="muted" id="paisResumo" style="margin-top:-6px"></p>
+    <div id="mapaMundo" class="svgm"></div><div class="sel" id="selMundo"><p class="muted">Toque num país para ver os livros.</p></div>
+    <div class="legend"><span><i style="background:var(--navy)"></i>já li</span><span><i style="background:#A9BCD6"></i>tenho/na lista, não li</span><span><i style="background:#E6DCCB"></i>nenhum livro</span></div>
+    <p class="note">País do autor (coluna "País"). Mapas: svg-maps (CC BY 4.0).</p></div>
 </section>
 
 <section id="viewE">
@@ -186,7 +211,7 @@ function load(){
         peso: num(g('Peso (g)')), brl: num(g('Preço R$')), aud: num(g('Preço AU$')), ed: txt(g('Editora')), gen: txt(g('Gênero')),
         pais: txt(g('País')), pub: txt(g('Ano de Publicação')), idi: txt(g('Idioma de Leitura')), aut: txt(g('Autoria')),
         isbn: txt(g('ISBN-13')).replace(/\D/g,''), veio: txt(g('Como veio')), cat: txt(g('Categoria')) || 'Leitura',
-        onde: txt(g('Onde está')), capa: txt(g('Arquivo da capa')), ritmo: num(g('Ritmo de Leitura seg/pag')), proj: txt(g('Projeto')), p100: txt(g('Penguin 100'))
+        onde: txt(g('Onde está')), capa: txt(g('Arquivo da capa')), uf: txt(g('Estado (BR)')).toUpperCase(), ritmo: num(g('Ritmo de Leitura seg/pag')), proj: txt(g('Projeto')), p100: txt(g('Penguin 100'))
       };
     });
     if (wb.Sheets[DIARIO]) DIA = XLSX.utils.sheet_to_json(wb.Sheets[DIARIO], {defval:null, range:2})
@@ -232,9 +257,9 @@ function renderStats(){
 }
 
 function rota(){
-  const n = location.hash === '#numeros';
-  $('#viewN').hidden = !n; $('#viewE').hidden = n;
-  $('#navN').classList.toggle('on', n); $('#navE').classList.toggle('on', !n);
+  const v = location.hash === '#numeros' ? 'N' : location.hash === '#projetos' ? 'P' : 'E';
+  ['E','N','P'].forEach(k => { $('#view'+k).hidden = v !== k; $('#nav'+k).classList.toggle('on', v === k); });
+  if (v === 'P') renderProjetos();
   window.scrollTo(0, 0);
 }
 function renderYears(){
@@ -358,6 +383,69 @@ function monthBars(pags, livros, mins){
     + '<p class="note">Altura = páginas. Em cima: livros terminados, páginas e horas do mês.</p>';
 }
 
+
+// ---------- Projetos ----------
+const PAIS_ISO = {'Reino Unido':'gb','Inglaterra':'gb','Escócia':'gb','País de Gales':'gb','Brasil':'br','EUA':'us','Estados Unidos':'us','França':'fr','Rússia':'ru','Portugal':'pt','Alemanha':'de','Itália':'it','Irlanda':'ie','Chile':'cl','Colômbia':'co','Tchéquia':'cz','República Tcheca':'cz','Israel':'il','Canadá':'ca','Áustria':'at','Espanha':'es','Grécia':'gr','Afeganistão':'af','Noruega':'no','Índia':'in','Nigéria':'ng','Suíça':'ch','Bélgica':'be','Coreia do Sul':'kr','Angola':'ao','Países Baixos':'nl','Holanda':'nl','Austrália':'au','Moçambique':'mz','Líbano':'lb','Argentina':'ar','Turquia':'tr','Argélia':'dz','China':'cn','Japão':'jp','México':'mx','Suécia':'se','Dinamarca':'dk','Polônia':'pl','Ucrânia':'ua','Egito':'eg','Peru':'pe','Uruguai':'uy','Cuba':'cu','África do Sul':'za','Nova Zelândia':'nz','Hungria':'hu','Romênia':'ro','Finlândia':'fi','Islândia':'is','Irã':'ir','Iraque':'iq','Paquistão':'pk','Vietnã':'vn','Tailândia':'th','Filipinas':'ph','Indonésia':'id','Quênia':'ke','Gana':'gh','Senegal':'sn','Marrocos':'ma','Venezuela':'ve','Bolívia':'bo','Paraguai':'py','Equador':'ec','Guatemala':'gt','Haiti':'ht','Jamaica':'jm','Trinidad e Tobago':'tt','Cabo Verde':'cv','Guiné-Bissau':'gw','São Tomé e Príncipe':'st','Sérvia':'rs','Croácia':'hr','Bulgária':'bg','Albânia':'al','Bósnia e Herzegovina':'ba','Eslovênia':'si','Eslováquia':'sk','Lituânia':'lt','Letônia':'lv','Estônia':'ee','Bielorrússia':'by','Geórgia':'ge','Armênia':'am','Palestina':'ps','Síria':'sy','Arábia Saudita':'sa','Taiwan':'tw','Coreia do Norte':'kp','Sri Lanka':'lk','Bangladesh':'bd','Nepal':'np','Etiópia':'et','Sudão':'sd','Zimbábue':'zw','Tanzânia':'tz','Uganda':'ug','Camarões':'cm','Costa do Marfim':'ci','Tunísia':'tn','Líbia':'ly','Dominica':'dm','Barbados':'bb','Porto Rico':'pr','Luxemburgo':'lu','Malta':'mt','Chipre':'cy'};
+const MAPAS = {};
+const lidoAlgumaVez = b => isLido(b) || (b.cat === 'Leitura' && b.reli.length > 0);
+function stripP(arr){
+  const ord = arr.slice().sort((a,b) => lidoAlgumaVez(b) - lidoAlgumaVez(a) || a.t.localeCompare(b.t,'pt'));
+  return '<div class="strip">' + ord.map(b => { const i = BOOKS.indexOf(b);
+    return `<div class="it ${lidoAlgumaVez(b) ? '' : 'pend'}" onclick="abrir(${i})">${coverHTML(b, i)}<p>${esc(b.t)}</p></div>`; }).join('') + '</div>';
+}
+async function mapa(nome){
+  if (!MAPAS[nome]) MAPAS[nome] = await fetch(`mapas/${nome}.json`).then(r => r.json());
+  return MAPAS[nome];
+}
+let projFeito = false;
+async function renderProjetos(){
+  if (projFeito || !BOOKS.length) return; projFeito = true;
+  // cards
+  const P = {}; BOOKS.forEach(b => { if (b.proj) (P[b.proj] = P[b.proj] || []).push(b); });
+  const nomes = Object.keys(P).sort((a,b) => P[b].length - P[a].length);
+  $('#projs').innerHTML = nomes.map(n => { const tot = P[n].length, l = P[n].filter(lidoAlgumaVez).length;
+    return `<div class="pc" data-p="${esc(n)}"><b>${esc(n)}</b><span>${l} de ${tot} lidos · ${Math.round(100*l/tot)}%</span><div class="pb"><i style="width:${100*l/tot}%"></i></div></div>`; }).join('');
+  $('#projs').querySelectorAll('.pc').forEach(el => el.onclick = () => {
+    const on = el.classList.contains('on'); $('#projs').querySelectorAll('.pc').forEach(x => x.classList.remove('on'));
+    if (on){ $('#selP').innerHTML = ''; return; }
+    el.classList.add('on'); $('#selP').innerHTML = `<p class="note">${esc(el.dataset.p)}: lidos em cor, os que faltam em cinza.</p>` + stripP(P[el.dataset.p]);
+  });
+  // Brasil
+  const UFN = {};
+  try {
+    const br = await mapa('brasil');
+    br.locations.forEach(l => UFN[l.id.toUpperCase()] = l.name);
+    const porUF = {}; BOOKS.forEach(b => { if (b.uf) (porUF[b.uf] = porUF[b.uf] || []).push(b); });
+    const lidosUF = Object.keys(porUF).filter(u => porUF[u].some(lidoAlgumaVez));
+    $('#ufResumo').textContent = `${lidosUF.length} de 27 estados lidos`;
+    const faltam = Object.keys(UFN).filter(u => !lidosUF.includes(u)).sort().map(u => UFN[u]);
+    $('#ufFaltam').textContent = faltam.length ? 'Faltam: ' + faltam.join(', ') + '.' : 'Todos os estados lidos!';
+    $('#mapaBR').innerHTML = `<svg viewBox="${br.viewBox}">` + br.locations.map(l => { const u = l.id.toUpperCase(), B = porUF[u] || [];
+      const cor = B.some(lidoAlgumaVez) ? 'var(--wine)' : B.length ? '#E7B59A' : '#E6DCCB';
+      return `<path d="${l.path}" data-id="${u}" fill="${cor}"><title>${esc(l.name)}: ${B.filter(lidoAlgumaVez).length} lido(s) de ${B.length}</title></path>`; }).join('') + '</svg>';
+    ligarMapa('#mapaBR', '#selBR', id => porUF[id] || [], id => UFN[id]);
+  } catch(e) { $('#mapaBR').textContent = 'Não consegui carregar o mapa do Brasil.'; }
+  // Mundo
+  try {
+    const w = await mapa('mundo');
+    const porISO = {}; BOOKS.forEach(b => { const k = PAIS_ISO[b.pais]; if (k) (porISO[k] = porISO[k] || []).push(b); });
+    const lidos = Object.keys(porISO).filter(k => porISO[k].some(lidoAlgumaVez));
+    const semMapa = [...new Set(BOOKS.map(b => b.pais).filter(p => p && !PAIS_ISO[p]))];
+    $('#paisResumo').textContent = `${lidos.length} países lidos` + (semMapa.length ? ` · sem posição no mapa: ${semMapa.join(', ')}` : '');
+    const NOME = {}; Object.entries(PAIS_ISO).forEach(([p,k]) => { if (!NOME[k] || porISO[k]?.some(b => b.pais === p)) NOME[k] = p; });
+    $('#mapaMundo').innerHTML = `<svg viewBox="${w.viewBox}">` + w.locations.map(l => { const B = porISO[l.id] || [];
+      const cor = B.some(lidoAlgumaVez) ? 'var(--navy)' : B.length ? '#A9BCD6' : '#E6DCCB';
+      return `<path d="${l.path}" data-id="${l.id}" fill="${cor}"><title>${esc(NOME[l.id] || l.name)}${B.length ? `: ${B.filter(lidoAlgumaVez).length} lido(s) de ${B.length}` : ''}</title></path>`; }).join('') + '</svg>';
+    ligarMapa('#mapaMundo', '#selMundo', id => porISO[id] || [], id => NOME[id] || (w.locations.find(l => l.id === id) || {}).name);
+  } catch(e) { $('#mapaMundo').textContent = 'Não consegui carregar o mapa-múndi.'; }
+}
+function ligarMapa(mapSel, selSel, livros, nome){
+  $(mapSel).querySelectorAll('path').forEach(p => p.onclick = () => {
+    $(mapSel).querySelectorAll('path.on').forEach(x => x.classList.remove('on')); p.classList.add('on');
+    const B = livros(p.dataset.id), l = B.filter(lidoAlgumaVez).length;
+    $(selSel).innerHTML = `<p><b>${esc(nome(p.dataset.id))}</b> <span class="muted">· ${l} lido(s) de ${B.length} livro(s)</span></p>` + (B.length ? stripP(B) : '<p class="muted">Nenhum livro ainda.</p>');
+  });
+}
 
 function coverHTML(b, i){
   const ph = `<div class="ph" style="background:${PAL[i % PAL.length]}"><div class="t">${esc(b.t)}</div><div class="a">${esc(b.a)}</div></div>`;
