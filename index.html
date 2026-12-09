@@ -113,6 +113,7 @@ dialog::backdrop{background:rgba(30,20,10,.55)}
 .book .prio{font-size:11px;color:var(--terra);margin-top:1px}
 
 .controls .years{padding:10px 0 0}
+.chip.on small{color:#E8D7CF}
 .viewtog{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .viewtog button{border:0;background:var(--card);padding:6px 12px;font:14px Inter;cursor:pointer;color:var(--ink)}
 .viewtog button.on{background:var(--ink);color:#fff}
@@ -210,6 +211,7 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
     <span class="viewtog" id="tgFmt"><button data-v="" class="on">Todos</button><button data-v="Físico">Físico</button><button data-v="Kindle">Kindle</button></span>
   </div>
   <div class="years" id="anosE"></div>
+  <div class="years" id="epocasE"></div>
   <div class="filters">
     <select id="fStatus"><option value="">Todos os status</option></select>
     <select id="fOnde"><option value="">Qualquer local</option></select>
@@ -260,7 +262,7 @@ const dateOf = v => v instanceof Date ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PAL = ['#5A1A1A','#1F3A5F','#6E7B5B','#B5532F','#3C2F4F','#7A5C2E','#2F5049'];
 
-let DIA = [], BOOKS = [], YEAR = null, VIEW = 'capas', F_TENHO = '', F_FMT = '', F_ANO = 0;
+let DIA = [], BOOKS = [], YEAR = null, VIEW = 'capas', F_TENHO = '', F_FMT = '', F_ANO = 0, F_EPOCA = '';
 
 function load(){
   fetch(ARQUIVO + '?v=' + Date.now()).then(r => { if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -308,6 +310,8 @@ function init(){
   const anosLidos = [...new Set(BOOKS.flatMap(b => [isLido(b) ? b.anoLido : null, ...(b.cat==='Leitura' ? b.reli : [])]).filter(Boolean))].sort((a,b) => b-a);
   $('#anosE').innerHTML = `<button class="chip on" data-y="">Todos os anos</button>` + anosLidos.map(y => `<button class="chip" data-y="${y}">${y}</button>`).join('');
   $('#anosE').querySelectorAll('.chip').forEach(c => c.onclick = () => { F_ANO = +c.dataset.y || 0; $('#anosE').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x===c)); render(); });
+  $('#epocasE').innerHTML = `<button class="chip on" data-e="">Todas as épocas</button>` + EPOCAS.map(e => `<button class="chip" data-e="${e}">${e} <small class="muted">${BOOKS.filter(b => epoca(b) === e).length}</small></button>`).join('');
+  $('#epocasE').querySelectorAll('.chip').forEach(c => c.onclick = () => { F_EPOCA = c.dataset.e; $('#epocasE').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x===c)); render(); });
   [['#tgTenho', v => F_TENHO = v], ['#tgFmt', v => F_FMT = v]].forEach(([sel, set]) => $(sel).querySelectorAll('button').forEach(bt => bt.onclick = () => { set(bt.dataset.v); $(sel).querySelectorAll('button').forEach(x => x.classList.toggle('on', x===bt)); render(); }));
   ['#q','#fStatus','#fOnde','#fCat','#fProj','#fClube','#sort','#grp'].forEach(s => $(s).addEventListener('input', render));
   document.querySelectorAll('#tgView button').forEach(bt => bt.onclick = () => { VIEW = bt.dataset.v; document.querySelectorAll('#tgView button').forEach(x => x.classList.toggle('on', x===bt)); try{localStorage.setItem('bib_view',VIEW)}catch(e){} render(); });
@@ -598,6 +602,11 @@ function coverHTML(b, i){
     + (b.st && b.st!=='A ler' ? `<span class="badge">${b.st === 'Em andamento' && b.pct ? Math.round(b.pct*100)+'%' : b.st}</span>` : '')
     + (b.fav ? `<span class="heart">♥</span>` : '') + `</div>`;
 }
+const EPOCAS = ['Antes de 1800','Século XIX','1900–1945','1946–1999','2000 em diante'];
+function epoca(b){
+  const y = parseInt(String(b.pub).slice(0,4)); if (isNaN(y)) return '';
+  return y < 1800 ? EPOCAS[0] : y < 1900 ? EPOCAS[1] : y < 1946 ? EPOCAS[2] : y < 2000 ? EPOCAS[3] : EPOCAS[4];
+}
 function fmtEstante(b){
   if (b.fmt === 'Kindle') return 'Kindle';
   if (b.fmt === 'Audible') return 'Audible';
@@ -669,6 +678,7 @@ function render(){
   const fs = $('#fStatus').value, fo = $('#fOnde').value, fc = $('#fCat').value;
   let L = BOOKS.map((b,i) => ({...b, i}));
   if (F_ANO) L = L.filter(b => leuNoAno(b, F_ANO));
+  if (F_EPOCA) L = L.filter(b => epoca(b) === F_EPOCA);
   const ft = F_TENHO, fp = $('#fProj').value, fcl = $('#fClube').value;
   L = L.filter(b => (!fs || b.st===fs) && (!fo || b.onde===fo) && (!F_FMT || fmtEstante(b) === F_FMT) && (!fc || b.cat===fc)
     && (!ft || (ft==='Sim' ? b.tenho==='Sim' : b.tenho!=='Sim')) && (!fp || projetosDe(b).includes(fp)) && (!fcl || b.clubes.includes(fcl)));
