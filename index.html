@@ -306,7 +306,7 @@ function init(){
   $('#fClube').insertAdjacentHTML('beforeend', clubs.map(v => `<option>${esc(v)}</option>`).join(''));
   renderStats(); renderYears();
   const anosLidos = [...new Set(BOOKS.flatMap(b => [isLido(b) ? b.anoLido : null, ...(b.cat==='Leitura' ? b.reli : [])]).filter(Boolean))].sort((a,b) => b-a);
-  $('#anosE').innerHTML = `<button class="chip on" data-y="">Lidos em qualquer ano</button>` + anosLidos.map(y => `<button class="chip" data-y="${y}">${y}</button>`).join('');
+  $('#anosE').innerHTML = `<button class="chip on" data-y="">Todos os anos</button>` + anosLidos.map(y => `<button class="chip" data-y="${y}">${y}</button>`).join('');
   $('#anosE').querySelectorAll('.chip').forEach(c => c.onclick = () => { F_ANO = +c.dataset.y || 0; $('#anosE').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x===c)); render(); });
   [['#tgTenho', v => F_TENHO = v], ['#tgFmt', v => F_FMT = v]].forEach(([sel, set]) => $(sel).querySelectorAll('button').forEach(bt => bt.onclick = () => { set(bt.dataset.v); $(sel).querySelectorAll('button').forEach(x => x.classList.toggle('on', x===bt)); render(); }));
   ['#q','#fStatus','#fOnde','#fCat','#fProj','#fClube','#sort','#grp'].forEach(s => $(s).addEventListener('input', render));
