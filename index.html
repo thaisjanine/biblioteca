@@ -109,6 +109,7 @@ dialog::backdrop{background:rgba(30,20,10,.55)}
 .svgm path{stroke:#fff;stroke-width:.6;cursor:pointer;transition:opacity .15s}
 .svgm.br path{stroke-width:1}
 .svgm path:hover{opacity:.75}.svgm path.on{stroke:var(--ink);stroke-width:1.6}
+.book .prio{font-size:11px;color:var(--terra);margin-top:1px}
 footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 </style>
 </head>
@@ -136,6 +137,7 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 
 <section id="viewP" hidden>
   <div class="panel show"><h2>Projetos de leitura</h2><div class="proj" id="projs"></div><div class="sel" id="selP"></div></div>
+  <div class="panel show"><h2>Clubes de leitura</h2><div class="proj" id="clubs"></div><div class="sel" id="selC"></div><p class="note">Coluna "Clube" da planilha. Um livro de dois clubes: separe os nomes por vírgula.</p></div>
   <div class="panel show"><h2>Um livro de cada estado</h2><p class="muted" id="ufResumo" style="margin-top:-6px"></p>
     <div class="mapa"><div id="mapaBR" class="svgm br"></div><div><div class="sel" id="selBR"><p class="muted">Toque num estado para ver os livros.</p></div><p class="note" id="ufFaltam"></p></div></div>
     <div class="legend"><span><i style="background:var(--wine)"></i>já li</span><span><i style="background:#E7B59A"></i>tenho/na lista, não li</span><span><i style="background:#E6DCCB"></i>nenhum livro</span></div>
@@ -155,6 +157,9 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
     <select id="fOnde"><option value="">Qualquer local</option></select>
     <select id="fFormato"><option value="">Qualquer formato</option></select>
     <select id="fCat"><option value="">Todas as categorias</option></select>
+    <select id="fTenho"><option value="">Tenho ou não</option><option>Sim</option><option>Não</option></select>
+    <select id="fProj"><option value="">Todos os projetos</option></select>
+    <select id="fClube"><option value="">Todos os clubes</option></select>
     <select id="fAno"><option value="">Lido em qualquer ano</option></select>
     <select id="sort">
       <option value="titulo">Ordem: título</option>
@@ -164,6 +169,7 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
       <option value="paginas">Ordem: páginas</option>
       <option value="peso">Ordem: peso</option>
       <option value="compra">Ordem: comprados recentemente</option>
+      <option value="prio">Ordem: prioridade</option>
     </select>
     <span class="count" id="count"></span>
   </div>
@@ -211,7 +217,7 @@ function load(){
         peso: num(g('Peso (g)')), brl: num(g('Preço R$')), aud: num(g('Preço AU$')), ed: txt(g('Editora')), gen: txt(g('Gênero')),
         pais: txt(g('País')), pub: txt(g('Ano de Publicação')), idi: txt(g('Idioma de Leitura')), aut: txt(g('Autoria')),
         isbn: txt(g('ISBN-13')).replace(/\D/g,''), veio: txt(g('Como veio')), cat: txt(g('Categoria')) || 'Leitura',
-        onde: txt(g('Onde está')), capa: txt(g('Arquivo da capa')), uf: txt(g('Estado (BR)')).toUpperCase(), ritmo: num(g('Ritmo de Leitura seg/pag')), proj: txt(g('Projeto')), p100: txt(g('Penguin 100'))
+        onde: txt(g('Onde está')), prio: num(g('Prioridade')), clubes: txt(g('Clube')).split(/[,;]/).map(x => x.trim()).filter(Boolean), capa: txt(g('Arquivo da capa')), uf: txt(g('Estado (BR)')).toUpperCase(), ritmo: num(g('Ritmo de Leitura seg/pag')), proj: txt(g('Projeto')), p100: txt(g('Penguin 100'))
       };
     });
     if (wb.Sheets[DIARIO]) DIA = XLSX.utils.sheet_to_json(wb.Sheets[DIARIO], {defval:null, range:2})
@@ -232,10 +238,14 @@ const kg = g => (g/1000).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' 
 function init(){
   const fill = (id, key) => { const vals = [...new Set(BOOKS.map(b => b[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt')); $(id).insertAdjacentHTML('beforeend', vals.map(v => `<option>${esc(v)}</option>`).join('')); };
   fill('#fStatus','st'); fill('#fOnde','onde'); fill('#fFormato','fmt'); fill('#fCat','cat');
+  const projs = [...new Set(BOOKS.flatMap(projetosDe))].sort((a,b) => a.localeCompare(b,'pt'));
+  $('#fProj').insertAdjacentHTML('beforeend', projs.map(v => `<option>${esc(v)}</option>`).join(''));
+  const clubs = [...new Set(BOOKS.flatMap(b => b.clubes))].sort((a,b) => a.localeCompare(b,'pt'));
+  $('#fClube').insertAdjacentHTML('beforeend', clubs.map(v => `<option>${esc(v)}</option>`).join(''));
   renderStats(); renderYears();
   const anosLidos = [...new Set(BOOKS.flatMap(b => [isLido(b) ? b.anoLido : null, ...(b.cat==='Leitura' ? b.reli : [])]).filter(Boolean))].sort((a,b) => b-a);
   $('#fAno').insertAdjacentHTML('beforeend', anosLidos.map(y => `<option value="${y}">Lidos em ${y}</option>`).join(''));
-  ['#q','#fStatus','#fOnde','#fFormato','#fCat','#fAno','#sort'].forEach(s => $(s).addEventListener('input', render));
+  ['#q','#fStatus','#fOnde','#fFormato','#fCat','#fTenho','#fProj','#fClube','#fAno','#sort'].forEach(s => $(s).addEventListener('input', render));
   window.addEventListener('hashchange', rota); rota();
   render();
 }
@@ -397,19 +407,25 @@ async function mapa(nome){
   if (!MAPAS[nome]) MAPAS[nome] = await fetch(`mapas/${nome}.json`).then(r => r.json());
   return MAPAS[nome];
 }
+const projetosDe = b => [b.proj, b.p100 === 'Sim' ? 'Penguin 100' : ''].filter(Boolean);
+function cards(sel, selOut, G){
+  const nomes = Object.keys(G).sort((a,b) => G[b].length - G[a].length);
+  $(sel).innerHTML = nomes.map(n => { const tot = G[n].length, l = G[n].filter(lidoAlgumaVez).length;
+    return `<div class="pc" data-p="${esc(n)}"><b>${esc(n)}</b><span>${l} de ${tot} lidos · ${Math.round(100*l/tot)}%</span><div class="pb"><i style="width:${100*l/tot}%"></i></div></div>`; }).join('');
+  $(sel).querySelectorAll('.pc').forEach(el => el.onclick = () => {
+    const on = el.classList.contains('on'); $(sel).querySelectorAll('.pc').forEach(x => x.classList.remove('on'));
+    if (on){ $(selOut).innerHTML = ''; return; }
+    el.classList.add('on'); $(selOut).innerHTML = `<p class="note">${esc(el.dataset.p)}: lidos em cor, os que faltam em cinza.</p>` + stripP(G[el.dataset.p]);
+  });
+}
 let projFeito = false;
 async function renderProjetos(){
   if (projFeito || !BOOKS.length) return; projFeito = true;
   // cards
-  const P = {}; BOOKS.forEach(b => { if (b.proj) (P[b.proj] = P[b.proj] || []).push(b); });
-  const nomes = Object.keys(P).sort((a,b) => P[b].length - P[a].length);
-  $('#projs').innerHTML = nomes.map(n => { const tot = P[n].length, l = P[n].filter(lidoAlgumaVez).length;
-    return `<div class="pc" data-p="${esc(n)}"><b>${esc(n)}</b><span>${l} de ${tot} lidos · ${Math.round(100*l/tot)}%</span><div class="pb"><i style="width:${100*l/tot}%"></i></div></div>`; }).join('');
-  $('#projs').querySelectorAll('.pc').forEach(el => el.onclick = () => {
-    const on = el.classList.contains('on'); $('#projs').querySelectorAll('.pc').forEach(x => x.classList.remove('on'));
-    if (on){ $('#selP').innerHTML = ''; return; }
-    el.classList.add('on'); $('#selP').innerHTML = `<p class="note">${esc(el.dataset.p)}: lidos em cor, os que faltam em cinza.</p>` + stripP(P[el.dataset.p]);
-  });
+  const P = {}; BOOKS.forEach(b => projetosDe(b).forEach(p => (P[p] = P[p] || []).push(b)));
+  const C = {}; BOOKS.forEach(b => b.clubes.forEach(c => (C[c] = C[c] || []).push(b)));
+  cards('#projs', '#selP', P); cards('#clubs', '#selC', C);
+  if (!Object.keys(C).length) $('#clubs').innerHTML = '<p class="muted">Nenhum livro com a coluna "Clube" preenchida.</p>';
   // Brasil
   const UFN = {};
   try {
@@ -500,22 +516,25 @@ function render(){
   const fs = $('#fStatus').value, fo = $('#fOnde').value, ff = $('#fFormato').value, fc = $('#fCat').value;
   let L = BOOKS.map((b,i) => ({...b, i}));
   const fa = +$('#fAno').value; if (fa) L = L.filter(b => leuNoAno(b, fa));
-  L = L.filter(b => (!fs || b.st===fs) && (!fo || b.onde===fo) && (!ff || b.fmt===ff) && (!fc || b.cat===fc));
-  if (q) L = L.filter(b => slug([b.t,b.a,b.ed,b.pais,b.gen,b.proj].join(' ')).replace(/-/g,' ').includes(q));
+  const ft = $('#fTenho').value, fp = $('#fProj').value, fcl = $('#fClube').value;
+  L = L.filter(b => (!fs || b.st===fs) && (!fo || b.onde===fo) && (!ff || b.fmt===ff) && (!fc || b.cat===fc)
+    && (!ft || (ft==='Sim' ? b.tenho==='Sim' : b.tenho!=='Sim')) && (!fp || projetosDe(b).includes(fp)) && (!fcl || b.clubes.includes(fcl)));
+  if (q) L = L.filter(b => slug([b.t,b.a,b.ed,b.pais,b.gen,b.proj,...b.clubes].join(' ')).replace(/-/g,' ').includes(q));
   const s = $('#sort').value, by = {
     titulo: (a,b) => a.t.localeCompare(b.t,'pt'), autor: (a,b) => a.a.localeCompare(b.a,'pt') || a.t.localeCompare(b.t,'pt'),
     fim: (a,b) => (b.fim||0) - (a.fim||0), nota: (a,b) => (b.nota||0) - (a.nota||0), paginas: (a,b) => (b.pag||0) - (a.pag||0),
-    peso: (a,b) => (b.peso||0) - (a.peso||0), compra: (a,b) => (b.compra||0) - (a.compra||0)}[s];
+    peso: (a,b) => (b.peso||0) - (a.peso||0), compra: (a,b) => (b.compra||0) - (a.compra||0),
+    prio: (a,b) => ((a.st==='Lido') - (b.st==='Lido')) || ((b.prio??-1) - (a.prio??-1)) || ((a.pag||9999) - (b.pag||9999))}[s];
   L.sort(by);
   $('#count').textContent = L.length + (L.length===1 ? ' livro' : ' livros');
-  $('#grid').innerHTML = L.map(b => `<article class="book" onclick="abrir(${b.i})">${coverHTML(b, b.i)}<h3>${esc(b.t)}</h3><p>${esc(b.a)}</p>${b.nota?`<div class="stars">${stars(b.nota)}</div>`:''}</article>`).join('');
+  $('#grid').innerHTML = L.map(b => `<article class="book" onclick="abrir(${b.i})">${coverHTML(b, b.i)}<h3>${esc(b.t)}</h3><p>${esc(b.a)}</p>${b.nota?`<div class="stars">${stars(b.nota)}</div>`:''}${b.st!=='Lido' && b.prio ? `<p class="prio">prioridade ${b.prio}</p>` : ''}</article>`).join('');
 }
 
 function abrir(i){
   const b = BOOKS[i], d = v => v ? v.toLocaleDateString('pt-BR') : '';
   const rows = [['Autor', b.a], ['Status', b.st + (b.st==='Em andamento' && b.pct ? ` (${Math.round(b.pct*100)}%)` : '')], ['Nota', b.nota ? stars(b.nota) + ' ' + b.nota : ''],
     ['Favorito', b.fav ? '♥' : ''], ['Lido em', b.anoLido || ''], ['Releituras', b.reli.join(', ')], ['Início / fim', [d(b.ini), d(b.fim)].filter(Boolean).join(' → ')],
-    ['Planejado para', b.plan || ''], ['Páginas', b.pag ? nf.format(b.pag) : ''], ['Tipo de leitura', b.tipo], ['Formato', b.fmt], ['Onde está', b.onde],
+    ['Planejado para', b.plan || ''], ['Prioridade', b.prio !== null && b.st !== 'Lido' ? b.prio + ' (de 0 a 5)' : ''], ['Projetos', projetosDe(b).join(', ')], ['Clube', b.clubes.join(', ')], ['Páginas', b.pag ? nf.format(b.pag) : ''], ['Tipo de leitura', b.tipo], ['Formato', b.fmt], ['Onde está', b.onde],
     ['Editora', b.ed], ['Gênero', b.gen], ['País', b.pais], ['Publicação', b.pub], ['Idioma', b.idi], ['Projeto', b.proj],
     ['Compra', [d(b.compra), b.veio].filter(Boolean).join(' · ')], ['Preço', [b.brl ? money(b.brl,'BRL') : '', b.aud ? money(b.aud,'AUD') : ''].filter(Boolean).join(' · ')],
     ['Peso', b.peso ? nf.format(b.peso) + ' g' : ''], ['Categoria', b.cat !== 'Leitura' ? b.cat : ''], ['ISBN', b.isbn]].filter(r => r[1] !== '' && r[1] !== null);
