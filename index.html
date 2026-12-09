@@ -80,7 +80,7 @@ dialog::backdrop{background:rgba(30,20,10,.55)}
 .bars div{display:grid;grid-template-columns:120px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
 .bars i{display:block;height:10px;border-radius:5px;background:var(--navy)}
 
-.nav{display:flex;gap:8px;margin-top:14px}.nav a{text-decoration:none}
+.nav{display:flex;gap:8px;margin-top:14px;overflow-x:auto;scrollbar-width:none}.nav a{flex:none}.nav a{text-decoration:none}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);margin-top:8px;align-items:center}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:4px;vertical-align:-2px}
 .months{height:200px}
@@ -109,7 +109,48 @@ dialog::backdrop{background:rgba(30,20,10,.55)}
 .svgm path{stroke:#fff;stroke-width:.6;cursor:pointer;transition:opacity .15s}
 .svgm.br path{stroke-width:1}
 .svgm path:hover{opacity:.75}.svgm path.on{stroke:var(--ink);stroke-width:1.6}
+.book .preco{font-size:11px;color:var(--sage);margin-top:1px}
 .book .prio{font-size:11px;color:var(--terra);margin-top:1px}
+
+.viewtog{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.viewtog button{border:0;background:var(--card);padding:6px 12px;font:14px Inter;cursor:pointer;color:var(--ink)}
+.viewtog button.on{background:var(--ink);color:#fff}
+.grp{margin:8px 0 26px}.grp h2{font-size:22px;margin:0 0 10px}.grp h2 small{font:500 13px Inter;color:var(--muted);margin-left:6px}
+.shelf{display:flex;align-items:flex-end;gap:3px;flex-wrap:wrap;padding:14px 14px 0;background:linear-gradient(#EDE2CE,#E7DAC2);border-radius:10px;position:relative;row-gap:0}
+.shelf::after{content:"";display:block;height:14px;margin:0 -14px;flex:0 0 calc(100% + 28px);background:linear-gradient(#8A5A36,#6B4226);border-radius:0 0 10px 10px;box-shadow:0 6px 10px rgba(60,30,10,.25)}
+.spine{position:relative;border-radius:3px 3px 1px 1px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s;box-shadow:inset 3px 0 0 rgba(255,255,255,.12),inset -3px 0 0 rgba(0,0,0,.15)}
+.spine:hover{transform:translateY(-8px)}
+.spine span{writing-mode:vertical-rl;transform:rotate(180deg);font:600 11px/1 Fraunces,serif;color:rgba(255,255,255,.95);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:88%}
+.spine.light span{color:rgba(40,25,15,.85)}
+.spine.wish{opacity:.45;outline:1px dashed rgba(0,0,0,.35);outline-offset:-1px}
+.spine .dot{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:#fff;opacity:.85}
+.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 16px}
+.hero div{background:var(--wine);color:#fff;border-radius:14px;padding:14px 16px}
+.hero b{display:block;font:600 34px/1.1 Fraunces,serif}.hero span{font-size:12px;color:#E8D7CF}
+.hero em{display:block;font-style:normal;font-size:12px;margin-top:4px;color:#F4D58D}
+@media(max-width:600px){.hero b{font-size:24px}.hero div{padding:10px 12px}}
+.stack{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:4px 0 6px}
+.stack div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600;cursor:pointer;min-width:0;white-space:nowrap;overflow:hidden}
+.stack div.on{outline:2px solid var(--ink);outline-offset:-2px}
+.stkl{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted)}.stkl i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.months{position:relative}
+.months i.abaixo{background:#E3A27F}.months i.acima{background:var(--terra)}
+.months i.fut{background:transparent;outline:1px dashed var(--terra);outline-offset:-1px}
+.months div.cur i{background:var(--wine)}.months div.cur{font-weight:700;color:var(--ink)}
+.avg{position:absolute;left:0;right:0;border-top:1px dashed var(--navy);pointer-events:none}
+.avg span{position:absolute;right:0;top:-15px;font-size:10px;color:var(--navy);background:var(--card);padding:0 3px}
+.years-ch{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:8px}
+.years-ch div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--muted);cursor:pointer}
+.years-ch i{display:block;width:100%;background:var(--navy);border-radius:4px 4px 0 0;min-height:2px}.years-ch b{font-size:11px;color:var(--ink)}
+.quotes{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 12px}
+.quote{flex:none;width:280px;background:var(--paper);border-radius:12px;padding:14px 16px;cursor:pointer;border-left:4px solid var(--terra)}
+.quote p{font:italic 15px/1.45 Fraunces,serif;margin:0 0 8px}.quote span{font-size:12px;color:var(--muted)}
+.det .txt{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}
+.det .txt h4{font:600 15px Fraunces,serif;margin:6px 0 4px}.det .txt p{margin:0 0 10px;white-space:pre-line}
+.det .txt blockquote{margin:0 0 10px;padding:8px 14px;border-left:4px solid var(--terra);font:italic 15px/1.5 Fraunces,serif;background:var(--paper);white-space:pre-line}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.plan div{background:var(--paper);border-radius:10px;padding:8px 10px}.plan b{display:block;font:600 22px Fraunces,serif}.plan span{font-size:11px;color:var(--muted)}
+@media(max-width:600px){.plan{grid-template-columns:repeat(2,1fr)}}
 footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 </style>
 </head>
@@ -119,7 +160,7 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
   <div class="kicker">Biblioteca pessoal</div>
   <h1>A estante da <em>Thaís</em></h1>
   <p class="muted" id="upd"></p>
-  <nav class="nav"><a href="#" class="chip on" id="navE">Estante</a><a href="#numeros" class="chip" id="navN">Números e retrospectiva</a><a href="#projetos" class="chip" id="navP">Projetos</a></nav>
+  <nav class="nav"><a href="#" class="chip on" id="navE">Estante</a><a href="#numeros" class="chip" id="navN">Números e retrospectiva</a><a href="#proximas" class="chip" id="navL">Próximas leituras</a><a href="#projetos" class="chip" id="navP">Projetos</a></nav>
 </header>
 <div id="msg">Carregando a planilha…</div>
 
@@ -127,12 +168,23 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
   <div class="years" id="years"></div>
 <section class="panel" id="yearPanel">
   <h2 id="yTitle"></h2>
+  <div class="hero" id="yHero"></div>
   <div class="cols">
     <div><div class="muted" style="font-size:13px;margin-bottom:6px">Leituras</div><div class="mini" id="yRead"></div></div>
     <div><div class="muted" style="font-size:13px;margin-bottom:6px">Compras</div><div class="mini" id="yBuy"></div></div>
   </div>
   <div class="retro" id="retro"></div>
 </section>
+</section>
+
+<section id="viewL" hidden>
+  <div class="panel show"><h2>Lendo agora</h2><div id="lendo"></div></div>
+  <div class="panel show"><h2>Plano por ano</h2><p class="muted" style="margin-top:-6px">Livros com "Ano Planejando Ler" preenchido.</p>
+    <div class="years" id="planYears"></div><div id="planBox"></div></div>
+  <div class="panel show"><h2>Fila de leitura</h2><p class="muted" style="margin-top:-6px">Não lidos, por prioridade (5 primeiro) e depois os mais curtos — igual à aba Fila de Leitura.</p>
+    <div class="filters" style="margin:0 0 6px"><select id="filaTenho"><option value="">Tenho ou não</option><option>Sim</option><option>Não</option></select>
+    <select id="filaTipo"><option value="">Densas e leves</option><option>Densa</option><option>Leve</option></select></div>
+    <div id="fila"></div></div>
 </section>
 
 <section id="viewP" hidden>
@@ -170,7 +222,14 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
       <option value="peso">Ordem: peso</option>
       <option value="compra">Ordem: comprados recentemente</option>
       <option value="prio">Ordem: prioridade</option>
+      <option value="preco">Ordem: preço</option>
     </select>
+    <select id="grp">
+      <option value="">Sem agrupar</option><option value="ano">Agrupar: ano de leitura</option><option value="autor">Agrupar: autor</option>
+      <option value="pais">Agrupar: país</option><option value="gen">Agrupar: gênero</option><option value="st">Agrupar: status</option>
+      <option value="proj">Agrupar: projeto</option><option value="dec">Agrupar: década de publicação</option><option value="onde">Agrupar: onde está</option>
+    </select>
+    <span class="viewtog"><button data-v="capas" class="on">Capas</button><button data-v="lombadas">Estante</button></span>
     <span class="count" id="count"></span>
   </div>
 </div>
@@ -198,7 +257,7 @@ const dateOf = v => v instanceof Date ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PAL = ['#5A1A1A','#1F3A5F','#6E7B5B','#B5532F','#3C2F4F','#7A5C2E','#2F5049'];
 
-let DIA = [], BOOKS = [], YEAR = null;
+let DIA = [], BOOKS = [], YEAR = null, VIEW = 'capas';
 
 function load(){
   fetch(ARQUIVO + '?v=' + Date.now()).then(r => { if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -217,7 +276,7 @@ function load(){
         peso: num(g('Peso (g)')), brl: num(g('Preço R$')), aud: num(g('Preço AU$')), ed: txt(g('Editora')), gen: txt(g('Gênero')),
         pais: txt(g('País')), pub: txt(g('Ano de Publicação')), idi: txt(g('Idioma de Leitura')), aut: txt(g('Autoria')),
         isbn: txt(g('ISBN-13')).replace(/\D/g,''), veio: txt(g('Como veio')), cat: txt(g('Categoria')) || 'Leitura',
-        onde: txt(g('Onde está')), prio: num(g('Prioridade')), clubes: txt(g('Clube')).split(/[,;]/).map(x => x.trim()).filter(Boolean), capa: txt(g('Arquivo da capa')), uf: txt(g('Estado (BR)')).toUpperCase(), ritmo: num(g('Ritmo de Leitura seg/pag')), proj: txt(g('Projeto')), p100: txt(g('Penguin 100'))
+        onde: txt(g('Onde está')), prio: num(g('Prioridade')), resenha: txt(g('Minha resenha')), trecho: txt(g('Trecho favorito')), clubes: txt(g('Clube')).split(/[,;]/).map(x => x.trim()).filter(Boolean), capa: txt(g('Arquivo da capa')), uf: txt(g('Estado (BR)')).toUpperCase(), ritmo: num(g('Ritmo de Leitura seg/pag')), proj: txt(g('Projeto')), p100: txt(g('Penguin 100'))
       };
     });
     if (wb.Sheets[DIARIO]) DIA = XLSX.utils.sheet_to_json(wb.Sheets[DIARIO], {defval:null, range:2})
@@ -245,7 +304,9 @@ function init(){
   renderStats(); renderYears();
   const anosLidos = [...new Set(BOOKS.flatMap(b => [isLido(b) ? b.anoLido : null, ...(b.cat==='Leitura' ? b.reli : [])]).filter(Boolean))].sort((a,b) => b-a);
   $('#fAno').insertAdjacentHTML('beforeend', anosLidos.map(y => `<option value="${y}">Lidos em ${y}</option>`).join(''));
-  ['#q','#fStatus','#fOnde','#fFormato','#fCat','#fTenho','#fProj','#fClube','#fAno','#sort'].forEach(s => $(s).addEventListener('input', render));
+  ['#q','#fStatus','#fOnde','#fFormato','#fCat','#fTenho','#fProj','#fClube','#fAno','#sort','#grp'].forEach(s => $(s).addEventListener('input', render));
+  document.querySelectorAll('.viewtog button').forEach(bt => bt.onclick = () => { VIEW = bt.dataset.v; document.querySelectorAll('.viewtog button').forEach(x => x.classList.toggle('on', x===bt)); try{localStorage.setItem('bib_view',VIEW)}catch(e){} render(); });
+  try { const v = localStorage.getItem('bib_view'); if (v) { VIEW = v; document.querySelectorAll('.viewtog button').forEach(x => x.classList.toggle('on', x.dataset.v===v)); } } catch(e){}
   window.addEventListener('hashchange', rota); rota();
   render();
 }
@@ -267,8 +328,9 @@ function renderStats(){
 }
 
 function rota(){
-  const v = location.hash === '#numeros' ? 'N' : location.hash === '#projetos' ? 'P' : 'E';
-  ['E','N','P'].forEach(k => { $('#view'+k).hidden = v !== k; $('#nav'+k).classList.toggle('on', v === k); });
+  const v = location.hash === '#numeros' ? 'N' : location.hash === '#projetos' ? 'P' : location.hash === '#proximas' ? 'L' : 'E';
+  if (v === 'L') renderProximas();
+  ['E','N','P','L'].forEach(k => { $('#view'+k).hidden = v !== k; $('#nav'+k).classList.toggle('on', v === k); });
   if (v === 'P') renderProjetos();
   window.scrollTo(0, 0);
 }
@@ -292,6 +354,11 @@ function fmtLeitura(b){
   return b.tenho === 'Sim' ? 'Físico' : 'E-book';
 }
 const origem = b => b.pais ? (b.pais === 'Brasil' ? 'Brasileira' : 'Estrangeira') : '';
+function horasAno(y, L){
+  const D = y ? DIA.filter(e => e.d.getFullYear() === y) : [];
+  if (D.length) return {min: sum(D, e => e.min), est: false};
+  return {min: sum(L, b => (b.pag||0) * (b.ritmo || RITMO_PADRAO) / 60), est: true};
+}
 function renderYear(){
   const p = $('#yearPanel'); p.classList.add('show');
   $('#yTitle').textContent = YEAR || 'Todos os anos';
@@ -303,7 +370,13 @@ function renderYear(){
   const cF = k => L.filter(b => fmtLeitura(b) === k).length;
   const br = L.filter(b => origem(b) === 'Brasileira').length, es = L.filter(b => origem(b) === 'Estrangeira').length;
   const mini = a => a.map(([v,l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
-  $('#yRead').innerHTML = mini([[L.length, 'livros lidos' + (rel ? ` (${rel} releitura${rel>1?'s':''})` : '')], [nf.format(sum(L, b => b.pag)), 'páginas'], [media, 'nota média'],
+  const Lp = YEAR ? BOOKS.filter(b => leuNoAno(b, YEAR-1)) : [];
+  const dl = (a, b2, fmt) => YEAR && Lp.length ? `<em>${a-b2 >= 0 ? '+' : '−'}${fmt(Math.abs(a-b2))} vs ${YEAR-1}</em>` : '';
+  const hA = horasAno(YEAR, L), hP = YEAR ? horasAno(YEAR-1, Lp) : 0;
+  $('#yHero').innerHTML = `<div><b>${L.length}</b><span>livros lidos${rel ? ` (${rel} releitura${rel>1?'s':''})` : ''}</span>${dl(L.length, Lp.length, x => x)}</div>`
+    + `<div><b>${nf.format(sum(L, b => b.pag))}</b><span>páginas</span>${dl(sum(L, b => b.pag), sum(Lp, b => b.pag), x => nf.format(x))}</div>`
+    + `<div><b>${hm(hA.min)}</b><span>de leitura${hA.est ? ' (estimado)' : ''}</span>${dl(Math.round(hA.min/60), Math.round(hP.min/60), x => x + 'h')}</div>`;
+  $('#yRead').innerHTML = mini([[media, 'nota média'],
     [L.filter(b => b.fav).length, 'favoritos'], [mulher, 'escritos por mulheres'], [paises, 'países'],
     [`${cF('Físico')} · ${cF('E-book')} · ${cF('Áudio')}`, 'físico · e-book · áudio'],
     [`${br} · ${es}`, `brasileiros · estrangeiros` + (br+es ? ` (${Math.round(100*br/(br+es))}% BR)` : '')]]);
@@ -321,6 +394,11 @@ function renderRetro(L){
   const y = YEAR, hoje = new Date(), D = DIA.filter(e => e.d.getFullYear() === y);
   const mini = a => `<div class="mini">${a.map(([v,l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
   let h = '<h3>Retrospectiva</h3>';
+  if (!y){
+    const anos = {}; BOOKS.forEach(b => { if (isLido(b) && b.anoLido) anos[b.anoLido] = (anos[b.anoLido]||0) + 1; b.reli.forEach(r => anos[r] = (anos[r]||0) + 1); });
+    const ks = Object.keys(anos).map(Number).sort((a,b) => a-b), mx = Math.max(1, ...Object.values(anos));
+    if (ks.length) h += '<h3>Livros por ano</h3><div class="years-ch">' + ks.map(k => `<div onclick="document.querySelector('.chip[data-y=&quot;${k}&quot;]').click()" title="${anos[k]} livros"><b>${anos[k]}</b><i style="height:${Math.round(80*anos[k]/mx)}%"></i>${String(k).slice(2)}</div>`).join('') + '</div><p class="note">Toque num ano para abrir a retrospectiva dele. Inclui releituras.</p>';
+  }
   // tempo
   if (D.length){
     const ler = sum(D.filter(e => e.fmt !== 'Audible'), e => e.min), ouv = sum(D.filter(e => e.fmt === 'Audible'), e => e.min);
@@ -365,16 +443,22 @@ function renderRetro(L){
     if (notaMax && b.nota === notaMax) t.push(`nota ${notaMax}`); if (b.fav) t.push('♥ favorito'); return t; };
   const ord = L.slice().sort((a,b) => (tags(b).length - tags(a).length) || ((b.fim||0) - (a.fim||0)));
   h += `<h3>Destaques</h3>` + strip(ord, tags) + '<p class="note">Livros com selo primeiro; deslize para ver todos. Toque numa capa para abrir a ficha.</p>';
+  // trechos
+  const Q = L.filter(b => b.trecho);
+  if (Q.length) h += '<h3>Trechos do ano</h3><div class="quotes">' + Q.map(b => `<div class="quote" onclick="abrir(${BOOKS.indexOf(b)})"><p>“${esc(b.trecho.length > 280 ? b.trecho.slice(0,277) + '…' : b.trecho)}”</p><span>${esc(b.t)} · ${esc(b.a)}</span></div>`).join('') + '</div>';
   // perfil clicável
   RL = L;
-  const bars = (t, key, arr) => { if (!arr.length) return ''; const mx = arr[0][1]; return `<div><div class="muted" style="font-size:13px;margin:10px 0 4px">${t}</div><div class="bars">${arr.map(([k,v]) => `<div class="cl" data-key="${key}" data-v="${esc(k)}"><span>${esc(k)}</span><i style="width:${100*v/mx}%"></i><span>${v}</span></div>`).join('')}</div></div>`; };
-  h += '<h3>Perfil das leituras</h3><p class="note" style="margin-top:-4px">Toque numa linha para ver os livros.</p><div class="sel" id="sel"></div><div class="cols">' +
-    bars('Formato', 'formato', topN(L, fmtLeitura, 4)) + bars('Literatura', 'origem', topN(L, origem, 2)) +
-    bars('Países', 'pais', topN(L, b => b.pais, 8)) + bars('Autores', 'autor', topN(L, b => b.a, 8)) +
-    bars('Densas × leves', 'tipo', topN(L, b => b.tipo, 3)) + bars('Idiomas', 'idioma', topN(L, b => b.idi, 5)) + bars('Gêneros', 'genero', topN(L, b => b.gen, 8)) + '</div>';
+  const bars = (t, key, arr, cor) => { if (!arr.length) return ''; const mx = arr[0][1]; return `<div><div class="muted" style="font-size:13px;margin:10px 0 4px">${t}</div><div class="bars">${arr.map(([k,v]) => `<div class="cl" data-key="${key}" data-v="${esc(k)}"><span>${esc(k)}</span><i style="width:${100*v/mx}%;background:${cor}"></i><span>${v}</span></div>`).join('')}</div></div>`; };
+  const SC = {'Físico':'#5A1A1A','E-book':'#1F3A5F','Áudio':'#B8963E','Brasileira':'#6E7B5B','Estrangeira':'#B5532F','Densa':'#3B2A4F','Leve':'#C9A66B'};
+  const stack = (t, key, arr) => { const tot = arr.reduce((s,x) => s + x[1], 0); if (!tot) return ''; return `<div><div class="muted" style="font-size:13px;margin:10px 0 4px">${t}</div><div class="stack">${arr.map(([k,v]) => `<div class="cl" data-key="${key}" data-v="${esc(k)}" style="width:${100*v/tot}%;background:${SC[k]||'#7A6A5C'}" title="${esc(k)}: ${v}">${v/tot > .12 ? `${Math.round(100*v/tot)}%` : ''}</div>`).join('')}</div><div class="stkl">${arr.map(([k,v]) => `<span><i style="background:${SC[k]||'#7A6A5C'}"></i>${esc(k)} ${v}</span>`).join('')}</div></div>`; };
+  h += '<h3>Perfil das leituras</h3><p class="note" style="margin-top:-4px">Toque numa faixa ou linha para ver as capas.</p><div class="sel" id="sel"></div><div class="cols">' +
+    stack('Formato', 'formato', topN(L, fmtLeitura, 4)) + stack('Literatura', 'origem', topN(L, origem, 2)) +
+    stack('Densas × leves', 'tipo', topN(L, b => b.tipo, 3)) + '<div></div>' +
+    bars('Países', 'pais', topN(L, b => b.pais, 8), '#1F3A5F') + bars('Autores', 'autor', topN(L, b => b.a, 8), '#B5532F') +
+    bars('Gêneros', 'genero', topN(L, b => b.gen, 8), '#6E7B5B') + bars('Idiomas', 'idioma', topN(L, b => b.idi, 5), '#B8963E') + '</div>';
   $('#retro').innerHTML = h;
-  $('#retro').querySelectorAll('.bars .cl').forEach(el => el.onclick = () => {
-    const on = el.classList.contains('on'); $('#retro').querySelectorAll('.bars .cl').forEach(x => x.classList.remove('on'));
+  $('#retro').querySelectorAll('.cl').forEach(el => el.onclick = () => {
+    const on = el.classList.contains('on'); $('#retro').querySelectorAll('.cl').forEach(x => x.classList.remove('on'));
     if (on){ $('#sel').innerHTML = ''; return; }
     el.classList.add('on'); const f = CHAVES[el.dataset.key], v = el.dataset.v, B = RL.filter(b => f(b) === v);
     $('#sel').innerHTML = `<div class="muted" style="font-size:13px">${esc(v)} · ${B.length} livro${B.length>1?'s':''} <a href="#numeros" onclick="event.preventDefault();this.closest('.sel').innerHTML='';document.querySelectorAll('.bars .cl.on').forEach(x=>x.classList.remove('on'))">fechar</a></div>` + strip(B, () => []);
@@ -389,8 +473,12 @@ function strip(arr, tags){
 }
 function monthBars(pags, livros, mins){
   const mx = Math.max(1, ...pags), hh = m => m >= 60 ? Math.round(m/60) + 'h' : (m ? Math.round(m) + 'min' : '');
-  return '<div class="months">' + pags.map((p, i) => `<div title="${nf.format(p)} páginas"><span class="lb">${livros[i] ? `<b>${livros[i]} 📖</b>` : ''}${p ? `<em>${nf.format(Math.round(p))} p</em>` : ''}${mins && mins[i] ? `<em>${hh(mins[i])}</em>` : ''}</span><i style="height:${Math.round(78*p/mx)}%"></i>${MES[i]}</div>`).join('') + '</div>'
-    + '<p class="note">Altura = páginas. Em cima: livros terminados, páginas e horas do mês.</p>';
+  const hoje = new Date(), y = YEAR, cm = (y === hoje.getFullYear()) ? hoje.getMonth() : (y > hoje.getFullYear() ? -1 : 12);
+  const passados = pags.filter((p,i) => i <= Math.min(cm, 11) && (i < cm || p > 0));
+  const media = passados.length ? sum(passados.map(p => ({p})), o => o.p) / passados.length : 0;
+  const LB = 28; // px reservados para os rótulos de baixo
+  return '<div class="months">' + pags.map((p, i) => `<div class="${i === cm ? 'cur' : ''}" title="${nf.format(p)} páginas"><span class="lb">${livros[i] ? `<b>${livros[i]} 📖</b>` : ''}${p ? `<em>${nf.format(Math.round(p))} p</em>` : ''}${mins && mins[i] ? `<em>${hh(mins[i])}</em>` : ''}</span><i class="${i > cm ? 'fut' : (p >= media && media ? 'acima' : 'abaixo')}" style="height:${Math.round(70*p/mx)}%"></i>${MES[i]}</div>`).join('') + '</div>'
+    + `<p class="note">Média de ${nf.format(Math.round(media))} páginas por mês. Barras escuras = meses acima da média, claras = abaixo; mês atual em vinho; meses futuros só no contorno (previsões). Em cima: livros terminados, páginas e horas.</p>`;
 }
 
 
@@ -417,6 +505,41 @@ function cards(sel, selOut, G){
     if (on){ $(selOut).innerHTML = ''; return; }
     el.classList.add('on'); $(selOut).innerHTML = `<p class="note">${esc(el.dataset.p)}: lidos em cor, os que faltam em cinza.</p>` + stripP(G[el.dataset.p]);
   });
+}
+let proxFeito = false;
+function renderProximas(){
+  if (!BOOKS.length) return;
+  const lendo = BOOKS.filter(b => b.st === 'Em andamento');
+  $('#lendo').innerHTML = lendo.length ? '<div class="strip">' + lendo.map(b => { const i = BOOKS.indexOf(b);
+    return `<div class="it" onclick="abrir(${i})">${coverHTML(b, i)}<p>${esc(b.t)}</p><div class="pb"><i style="width:${Math.round(100*(b.pct||0))}%"></i></div><p class="muted" style="font-size:11px">${Math.round(100*(b.pct||0))}% · ${b.fmt ? esc(fmtLeitura(b)) : ''}</p></div>`; }).join('') + '</div>' : '<p class="muted">Nenhum livro em andamento.</p>';
+  if (!proxFeito){
+    proxFeito = true;
+    const anos = [...new Set(BOOKS.map(b => b.plan).filter(Boolean))].sort((a,b) => a-b);
+    const atual = new Date().getFullYear(); let PY = anos.includes(atual) ? atual : anos[anos.length-1];
+    $('#planYears').innerHTML = anos.map(y => `<button class="chip${y===PY?' on':''}" data-y="${y}">${y}</button>`).join('');
+    const plano = () => {
+      const P = BOOKS.filter(b => b.plan === PY), lid = P.filter(lidoAlgumaVez), and = P.filter(b => b.st === 'Em andamento'), ab = P.filter(b => b.st === 'Abandonado');
+      const falta = P.filter(b => !lidoAlgumaVez(b) && b.st !== 'Abandonado' && b.st !== 'Em andamento');
+      const fora = BOOKS.filter(b => leuNoAno(b, PY) && b.plan !== PY).length;
+      const pctAno = PY < atual ? 1 : PY > atual ? 0 : (new Date() - new Date(PY,0,1)) / (new Date(PY+1,0,1) - new Date(PY,0,1));
+      const esperado = Math.round(P.length * pctAno);
+      $('#planBox').innerHTML = `<div class="plan"><div><b>${lid.length} de ${P.length}</b><span>do plano lidos (${P.length ? Math.round(100*lid.length/P.length) : 0}%)</span></div>
+        <div><b>${and.length}</b><span>em andamento</span></div><div><b>${falta.length}</b><span>faltam${falta.length ? ` · ${nf.format(sum(falta, b => b.pag))} páginas` : ''}</span></div>
+        <div><b>${fora}</b><span>lidos fora do plano em ${PY}</span></div></div>
+        <div class="pb" style="height:12px"><i style="width:${P.length ? 100*lid.length/P.length : 0}%"></i></div>
+        <p class="note">${PY === atual ? `No ritmo do calendário, o esperado até hoje seria ${esperado}. ${lid.length >= esperado ? 'Você está em dia ✓' : `Faltam ${esperado - lid.length} para ficar em dia.`}` : ''}${ab.length ? ` ${ab.length} abandonado(s).` : ''}</p>` + stripP(P);
+    };
+    $('#planYears').querySelectorAll('.chip').forEach(c => c.onclick = () => { PY = +c.dataset.y; $('#planYears').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x===c)); plano(); });
+    plano();
+    const fila = () => {
+      const ft = $('#filaTenho').value, fy = $('#filaTipo').value;
+      const F = BOOKS.filter(b => (b.st === 'A ler' || b.st === 'Em andamento') && b.cat === 'Leitura' && (!ft || (ft==='Sim' ? b.tenho==='Sim' : b.tenho!=='Sim')) && (!fy || b.tipo === fy))
+        .sort((a,b) => ((b.prio??-1) - (a.prio??-1)) || ((a.pag||9999) - (b.pag||9999))).slice(0, 40);
+      $('#fila').innerHTML = F.length ? '<div class="strip">' + F.map(b => { const i = BOOKS.indexOf(b);
+        return `<div class="it" onclick="abrir(${i})">${coverHTML(b, i)}<p>${esc(b.t)}</p><p class="muted" style="font-size:11px">prioridade ${b.prio ?? '–'}${b.pag ? ' · ' + b.pag + ' p' : ''}${b.tipo ? ' · ' + b.tipo.toLowerCase() : ''}</p></div>`; }).join('') + '</div><p class="note">Mostrando os 40 primeiros.</p>' : '<p class="muted">Nada na fila com esses filtros.</p>';
+    };
+    $('#filaTenho').oninput = fila; $('#filaTipo').oninput = fila; fila();
+  }
 }
 let projFeito = false;
 async function renderProjetos(){
@@ -469,6 +592,25 @@ function coverHTML(b, i){
   return `<div class="cover">${ph}<img loading="lazy" alt="" src="capas/${encodeURIComponent(capaNome(b))}" data-isbn="${isbn}" data-t="${esc(b.t)}" data-a="${esc(b.a)}" onerror="capaFalhou(this)">`
     + (b.st && b.st!=='A ler' ? `<span class="badge">${b.st === 'Em andamento' && b.pct ? Math.round(b.pct*100)+'%' : b.st}</span>` : '')
     + (b.fav ? `<span class="heart">♥</span>` : '') + `</div>`;
+}
+function chaveGrupo(b, k){
+  if (k === 'ano') return [isLido(b) && b.anoLido ? String(b.anoLido) : '', ...b.reli.map(y => y + ' (releitura)')].filter(Boolean).length ? [isLido(b) && b.anoLido ? String(b.anoLido) : '', ...b.reli.map(String)].filter(Boolean) : [b.st === 'Lido' ? 'Lido (sem ano)' : 'Ainda não lido'];
+  if (k === 'autor') return [b.a].filter(Boolean);
+  if (k === 'pais') return [b.pais].filter(Boolean);
+  if (k === 'gen') return [b.gen].filter(Boolean);
+  if (k === 'st') return [b.st].filter(Boolean);
+  if (k === 'proj') return projetosDe(b);
+  if (k === 'onde') return [b.onde || (b.tenho === 'Sim' ? 'Tenho (local não informado)' : 'Não tenho')];
+  if (k === 'dec') { const y = parseInt(b.pub); return isNaN(y) ? [] : [y < 1800 ? 'antes de 1800' : Math.floor(y/10)*10 + 's']; }
+  return [];
+}
+const PALS = ['#5A1A1A','#B5532F','#1F3A5F','#6E7B5B','#B8963E','#3B2A4F','#8C3B2E','#2F5D62','#A35C3C','#4E5238','#7A2E3B','#C9A66B','#3E4A61','#9C6B30','#D8C3A5','#6B4E71'];
+const hsh = s => { let h = 0; for (const c of s) h = (h*31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+const claro = hex => { const n = parseInt(hex.slice(1),16); return ((n>>16)*299 + ((n>>8)&255)*587 + (n&255)*114)/1000 > 170; };
+function spine(b){
+  const c = PALS[hsh(b.t + b.a) % PALS.length], p = b.pag || 250;
+  const w = Math.max(18, Math.min(48, Math.round(14 + p/22))), h = 150 + (hsh(b.t) % 55);
+  return `<div class="spine${claro(c)?' light':''}${b.tenho!=='Sim'?' wish':''}" onclick="abrir(${b.i})" title="${esc(b.t)} — ${esc(b.a)}" style="width:${w}px;height:${h}px;background:${c}"><span>${esc(b.t.split(/ [-–] /)[0])}</span>${isLido(b)?'<i class="dot"></i>':''}</div>`;
 }
 function capaNome(b){ let n = b.capa || slug(b.t) + '.jpg'; return /\.(jpe?g|png|webp)$/i.test(n) ? n : n + '.jpg'; }
 function capaFalhou(img){
@@ -524,10 +666,23 @@ function render(){
     titulo: (a,b) => a.t.localeCompare(b.t,'pt'), autor: (a,b) => a.a.localeCompare(b.a,'pt') || a.t.localeCompare(b.t,'pt'),
     fim: (a,b) => (b.fim||0) - (a.fim||0), nota: (a,b) => (b.nota||0) - (a.nota||0), paginas: (a,b) => (b.pag||0) - (a.pag||0),
     peso: (a,b) => (b.peso||0) - (a.peso||0), compra: (a,b) => (b.compra||0) - (a.compra||0),
+    preco: (a,b) => ((b.brl||0) + (b.aud||0)*3.5) - ((a.brl||0) + (a.aud||0)*3.5),
     prio: (a,b) => ((a.st==='Lido') - (b.st==='Lido')) || ((b.prio??-1) - (a.prio??-1)) || ((a.pag||9999) - (b.pag||9999))}[s];
   L.sort(by);
   $('#count').textContent = L.length + (L.length===1 ? ' livro' : ' livros');
-  $('#grid').innerHTML = L.map(b => `<article class="book" onclick="abrir(${b.i})">${coverHTML(b, b.i)}<h3>${esc(b.t)}</h3><p>${esc(b.a)}</p>${b.nota?`<div class="stars">${stars(b.nota)}</div>`:''}${b.st!=='Lido' && b.prio ? `<p class="prio">prioridade ${b.prio}</p>` : ''}</article>`).join('');
+  const card = b => `<article class="book" onclick="abrir(${b.i})">${coverHTML(b, b.i)}<h3>${esc(b.t)}</h3><p>${esc(b.a)}</p>${b.nota?`<div class="stars">${stars(b.nota)}</div>`:''}${b.st!=='Lido' && b.prio ? `<p class="prio">prioridade ${b.prio}</p>` : ''}${b.brl || b.aud ? `<p class="preco">${[b.brl ? money(b.brl,'BRL') : '', b.aud ? money(b.aud,'AUD') : ''].filter(Boolean).join(' · ')}</p>` : ''}</article>`;
+  const bloco = arr => VIEW === 'lombadas' ? `<div class="shelf">${arr.map(spine).join('')}</div>` : `<div class="grid">${arr.map(card).join('')}</div>`;
+  const gk = $('#grp').value;
+  let html = '';
+  if (!gk) html = bloco(L);
+  else {
+    const G = {}; L.forEach(b => { const ks = chaveGrupo(b, gk); (ks.length ? ks : ['—']).forEach(k => (G[k] = G[k] || []).push(b)); });
+    const num = k => /^\d/.test(k); const ks = Object.keys(G).sort((a,b) => (gk==='ano' || gk==='dec') ? (num(b) - num(a)) || String(b).localeCompare(String(a),'pt',{numeric:true}) : gk==='autor'||gk==='pais'||gk==='gen'||gk==='proj' ? (G[b].length - G[a].length) || a.localeCompare(b,'pt') : a.localeCompare(b,'pt'));
+    html = ks.map(k => `<section class="grp"><h2>${esc(k)}<small>${G[k].length}</small></h2>${bloco(G[k])}</section>`).join('');
+  }
+  if (VIEW === 'lombadas') html = '<p class="note" style="margin:0 0 10px">Lombadas cheias = tenho · tracejadas = não tenho · bolinha = já li. Largura = páginas.</p>' + html;
+  $('#grid').className = gk || VIEW === 'lombadas' ? '' : 'grid';
+  $('#grid').innerHTML = gk || VIEW === 'lombadas' ? html : L.map(card).join('');
 }
 
 function abrir(i){
@@ -538,7 +693,8 @@ function abrir(i){
     ['Editora', b.ed], ['Gênero', b.gen], ['País', b.pais], ['Publicação', b.pub], ['Idioma', b.idi], ['Projeto', b.proj],
     ['Compra', [d(b.compra), b.veio].filter(Boolean).join(' · ')], ['Preço', [b.brl ? money(b.brl,'BRL') : '', b.aud ? money(b.aud,'AUD') : ''].filter(Boolean).join(' · ')],
     ['Peso', b.peso ? nf.format(b.peso) + ' g' : ''], ['Categoria', b.cat !== 'Leitura' ? b.cat : ''], ['ISBN', b.isbn]].filter(r => r[1] !== '' && r[1] !== null);
-  $('#det').innerHTML = `<div>${coverHTML(b, i)}</div><div><h2 style="margin-bottom:0">${esc(b.t)}</h2><dl>${rows.map(([k,v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
+  $('#det').innerHTML = `<div>${coverHTML(b, i)}</div><div><h2 style="margin-bottom:0">${esc(b.t)}</h2><dl>${rows.map(([k,v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>` +
+    (b.resenha || b.trecho ? `<div class="txt">${b.resenha ? `<h4>Minha resenha</h4><p>${esc(b.resenha)}</p>` : ''}${b.trecho ? `<h4>Trecho favorito</h4><blockquote>${esc(b.trecho)}</blockquote>` : ''}</div>` : '');
   $('#dlg').showModal();
 }
 $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') $('#dlg').close(); });
