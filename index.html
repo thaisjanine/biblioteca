@@ -127,7 +127,7 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 
 <div id="msg">Carregando a planilha…</div>
 <main class="grid" id="grid"></main>
-<footer>Os dados vêm do arquivo <b>Biblioteca.xlsx</b> deste repositório. Capas: pasta <code>capas/</code> (nome na coluna “Arquivo da capa”) ou Open Library (pelo ISBN).</footer>
+<footer>Os dados vêm do arquivo <b>Biblioteca.xlsx</b> deste repositório. Capas: pasta <code>capas/</code> (nome na coluna “Arquivo da capa”); sem foto lá, o site busca uma capa automática no Google Books / Open Library — pode ser de outra edição.</footer>
 </div>
 
 <dialog id="dlg"><button class="x" onclick="dlg.close()">×</button><div class="det" id="det"></div></dialog>
@@ -307,15 +307,48 @@ function monthBars(pags, livros){
 function coverHTML(b, i){
   const ph = `<div class="ph" style="background:${PAL[i % PAL.length]}"><div class="t">${esc(b.t)}</div><div class="a">${esc(b.a)}</div></div>`;
   const isbn = b.isbn.length >= 10 ? b.isbn : '';
-  return `<div class="cover">${ph}<img loading="lazy" alt="" src="capas/${encodeURIComponent(capaNome(b))}" data-isbn="${isbn}" onerror="capaFalhou(this)">`
+  return `<div class="cover">${ph}<img loading="lazy" alt="" src="capas/${encodeURIComponent(capaNome(b))}" data-isbn="${isbn}" data-t="${esc(b.t)}" data-a="${esc(b.a)}" onerror="capaFalhou(this)">`
     + (b.st && b.st!=='A ler' ? `<span class="badge">${b.st === 'Em andamento' && b.pct ? Math.round(b.pct*100)+'%' : b.st}</span>` : '')
     + (b.fav ? `<span class="heart">♥</span>` : '') + `</div>`;
 }
 function capaNome(b){ let n = b.capa || slug(b.t) + '.jpg'; return /\.(jpe?g|png|webp)$/i.test(n) ? n : n + '.jpg'; }
 function capaFalhou(img){
-  if (img.dataset.isbn && !img.dataset.ol){ img.dataset.ol = 1; img.src = `https://covers.openlibrary.org/b/isbn/${img.dataset.isbn}-M.jpg?default=false`; }
-  else img.remove();
+  if (img.dataset.isbn && !img.dataset.ol){ img.dataset.ol = 1; img.src = `https://covers.openlibrary.org/b/isbn/${img.dataset.isbn}-M.jpg?default=false`; return; }
+  if (!img.dataset.busca){ img.dataset.busca = 1; buscarCapa(img.dataset.t, img.dataset.a).then(u => { if (u && img.isConnected) img.src = u; else img.remove(); }); return; }
+  img.remove();
 }
+// Capa automática pela internet (Google Books, depois Open Library), guardada no navegador por 30 dias
+const FILA = []; let ativos = 0;
+function buscarCapa(t, a){
+  const k = 'capa|' + slug(t) + '|' + slug(a);
+  try { const c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && Date.now() - c.d < 30*864e5) return Promise.resolve(c.u); } catch(e) {}
+  return new Promise(ok => { FILA.push({t, a, k, ok}); rodarFila(); });
+}
+function rodarFila(){
+  while (ativos < 3 && FILA.length){
+    const job = FILA.shift(); ativos++;
+    procurar(job.t, job.a).catch(() => '').then(u => {
+      try { localStorage.setItem(job.k, JSON.stringify({u, d: Date.now()})); } catch(e) {}
+      job.ok(u); ativos--; rodarFila();
+    });
+  }
+}
+async function procurar(t, a){
+  const titulo = t.split(/ [-–—] |: |\(/)[0].trim();
+  const autor = (a || '').split(/[,;&]| e /)[0].trim();
+  try {
+    const q = `intitle:"${titulo}"` + (autor ? ` inauthor:"${autor}"` : '');
+    const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=5&printType=books&q=' + encodeURIComponent(q));
+    if (r.ok){ const j = await r.json(); const it = (j.items || []).find(x => x.volumeInfo && x.volumeInfo.imageLinks);
+      if (it){ const L = it.volumeInfo.imageLinks; return (L.thumbnail || L.smallThumbnail).replace('http:', 'https:').replace('&edge=curl', ''); } }
+  } catch(e) {}
+  try {
+    const r = await fetch('https://openlibrary.org/search.json?limit=5&fields=cover_i&title=' + encodeURIComponent(titulo) + (autor ? '&author=' + encodeURIComponent(autor) : ''));
+    if (r.ok){ const j = await r.json(); const d = (j.docs || []).find(x => x.cover_i); if (d) return `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg`; }
+  } catch(e) {}
+  return '';
+}
+
 const stars = n => n ? '★'.repeat(Math.round(n)) + '☆'.repeat(Math.max(0, 5-Math.round(n))) : '';
 
 function render(){
