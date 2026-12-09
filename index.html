@@ -79,6 +79,13 @@ dialog::backdrop{background:rgba(30,20,10,.55)}
 .lst{margin:0;padding-left:18px;font-size:14px}.lst li{margin:2px 0}
 .bars div{display:grid;grid-template-columns:120px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
 .bars i{display:block;height:10px;border-radius:5px;background:var(--navy)}
+
+.nav{display:flex;gap:8px;margin-top:14px}.nav a{text-decoration:none}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);margin-top:8px;align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:4px;vertical-align:-2px}
+.months{height:200px}
+.months .lb{display:flex;flex-direction:column;align-items:center;line-height:1.15;margin-bottom:3px}
+.months .lb b{font-size:11px}.months .lb em{font-style:normal;font-size:10px;color:var(--muted)}
 footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 </style>
 </head>
@@ -88,10 +95,13 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
   <div class="kicker">Biblioteca pessoal</div>
   <h1>A estante da <em>Thaís</em></h1>
   <p class="muted" id="upd"></p>
+  <nav class="nav"><a href="#" class="chip on" id="navE">Estante</a><a href="#numeros" class="chip" id="navN">Números e retrospectiva</a></nav>
+</header>
+<div id="msg">Carregando a planilha…</div>
+
+<section id="viewN" hidden>
   <div class="stats" id="stats"></div>
   <div class="years" id="years"></div>
-</header>
-
 <section class="panel" id="yearPanel">
   <h2 id="yTitle"></h2>
   <div class="cols">
@@ -99,12 +109,10 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
     <div><div class="muted" style="font-size:13px;margin-bottom:6px">Compras</div><div class="mini" id="yBuy"></div></div>
   </div>
   <div class="retro" id="retro"></div>
-  <div class="tabs">
-    <button class="chip on" data-mode="lidos">Livros lidos</button>
-    <button class="chip" data-mode="compras">Livros comprados</button>
-  </div>
+</section>
 </section>
 
+<section id="viewE">
 <div class="controls">
   <div class="search"><span class="muted">⌕</span><input id="q" placeholder="Buscar título, autor, editora, país…" autocomplete="off"></div>
   <div class="filters">
@@ -112,6 +120,7 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
     <select id="fOnde"><option value="">Qualquer local</option></select>
     <select id="fFormato"><option value="">Qualquer formato</option></select>
     <select id="fCat"><option value="">Todas as categorias</option></select>
+    <select id="fAno"><option value="">Lido em qualquer ano</option></select>
     <select id="sort">
       <option value="titulo">Ordem: título</option>
       <option value="autor">Ordem: autor</option>
@@ -125,8 +134,8 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
   </div>
 </div>
 
-<div id="msg">Carregando a planilha…</div>
 <main class="grid" id="grid"></main>
+</section>
 <footer>Os dados vêm do arquivo <b>Biblioteca.xlsx</b> deste repositório. Capas: pasta <code>capas/</code> (nome na coluna “Arquivo da capa”); sem foto lá, o site busca uma capa automática no Google Books / Open Library — pode ser de outra edição.</footer>
 </div>
 
@@ -148,7 +157,7 @@ const dateOf = v => v instanceof Date ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PAL = ['#5A1A1A','#1F3A5F','#6E7B5B','#B5532F','#3C2F4F','#7A5C2E','#2F5049'];
 
-let DIA = [], BOOKS = [], YEAR = null, MODE = 'lidos';
+let DIA = [], BOOKS = [], YEAR = null;
 
 function load(){
   fetch(ARQUIVO + '?v=' + Date.now()).then(r => { if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -189,8 +198,10 @@ function init(){
   const fill = (id, key) => { const vals = [...new Set(BOOKS.map(b => b[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt')); $(id).insertAdjacentHTML('beforeend', vals.map(v => `<option>${esc(v)}</option>`).join('')); };
   fill('#fStatus','st'); fill('#fOnde','onde'); fill('#fFormato','fmt'); fill('#fCat','cat');
   renderStats(); renderYears();
-  ['#q','#fStatus','#fOnde','#fFormato','#fCat','#sort'].forEach(s => $(s).addEventListener('input', render));
-  document.querySelectorAll('.tabs .chip').forEach(c => c.onclick = () => { MODE = c.dataset.mode; document.querySelectorAll('.tabs .chip').forEach(x => x.classList.toggle('on', x===c)); render(); });
+  const anosLidos = [...new Set(BOOKS.flatMap(b => [isLido(b) ? b.anoLido : null, ...(b.cat==='Leitura' ? b.reli : [])]).filter(Boolean))].sort((a,b) => b-a);
+  $('#fAno').insertAdjacentHTML('beforeend', anosLidos.map(y => `<option value="${y}">Lidos em ${y}</option>`).join(''));
+  ['#q','#fStatus','#fOnde','#fFormato','#fCat','#fAno','#sort'].forEach(s => $(s).addEventListener('input', render));
+  window.addEventListener('hashchange', rota); rota();
   render();
 }
 
@@ -210,12 +221,21 @@ function renderStats(){
   $('#stats').innerHTML = S.map(([c,v,l,s]) => `<div class="stat ${c}"><b>${v}</b><span>${l}</span>${s?`<small>${s}</small>`:''}</div>`).join('');
 }
 
+function rota(){
+  const n = location.hash === '#numeros';
+  $('#viewN').hidden = !n; $('#viewE').hidden = n;
+  $('#navN').classList.toggle('on', n); $('#navE').classList.toggle('on', !n);
+  window.scrollTo(0, 0);
+}
 function renderYears(){
   const ys = new Set();
   BOOKS.forEach(b => { if (isLido(b) && b.anoLido) ys.add(b.anoLido); b.reli.forEach(y => ys.add(y)); if (b.anoCompra) ys.add(b.anoCompra); });
   const list = [...ys].filter(y => y>=1990 && y<=new Date().getFullYear()+1).sort((a,b)=>b-a);
-  $('#years').innerHTML = `<button class="chip on" data-y="">Todos os anos</button>` + list.map(y => `<button class="chip" data-y="${y}">${y}</button>`).join('');
-  $('#years').querySelectorAll('.chip').forEach(c => c.onclick = () => { YEAR = c.dataset.y ? +c.dataset.y : null; $('#years').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x===c)); renderYear(); render(); });
+  const atual = new Date().getFullYear(); YEAR = list.includes(atual) ? atual : (list[0] || null);
+  $('#years').innerHTML = `<button class="chip" data-y="">Todos os anos</button>` + list.map(y => `<button class="chip" data-y="${y}">${y}</button>`).join('');
+  $('#years').querySelectorAll('.chip').forEach(c => { c.classList.toggle('on', (c.dataset.y ? +c.dataset.y : null) === YEAR);
+    c.onclick = () => { YEAR = c.dataset.y ? +c.dataset.y : null; $('#years').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x===c)); renderYear(); }; });
+  renderYear();
 }
 
 function renderYear(){
@@ -258,7 +278,8 @@ function renderRetro(L){
                [dias.size, `dias com leitura (${Math.round(100*dias.size/nDias)}% do ano)`], [best, 'dias seguidos (maior sequência)'], [dias.size ? hm((ler+ouv)/dias.size) : '–', 'por dia de leitura, em média']]);
     h += `<p class="note">Tempo calculado pelo Diário: páginas × ritmo do livro (ou ${RITMO_PADRAO} seg/pág). Mês mais forte: ${MES[mm]} (${nf.format(porMes[mm])} páginas). Datas futuras do Diário são previsões e já entram na conta.</p>`;
     // calendário
-    const max = Math.max(1, ...dias.values());
+    const CORES = [[10,'#F4D58D'],[25,'#F0A35E'],[50,'#D9583B'],[80,'#9C2F5B'],[1e9,'#4B2A7B']];
+    const cor = p => CORES.find(c => p <= c[0])[1];
     let cal = '<div class="cal">';
     for (let m = 0; m < 12; m++){
       cal += `<div>${MES[m]}</div>`;
@@ -266,19 +287,19 @@ function renderRetro(L){
         const dt = new Date(y, m, d);
         if (dt.getMonth() !== m){ cal += '<span class="vz"></span>'; continue; }
         const p = dias.get(dkey(dt)), fut = dt > hoje;
-        const a = p === undefined ? 0 : 0.25 + 0.75*Math.min(1, p/max);
-        cal += `<span class="${fut && p!==undefined ? 'fut' : ''}" title="${dt.toLocaleDateString('pt-BR')}: ${p===undefined ? 'sem leitura' : nf.format(p)+' páginas'}" style="${a ? `background:rgba(181,83,47,${a.toFixed(2)})` : ''}"></span>`;
+        cal += `<span class="${fut && p!==undefined ? 'fut' : ''}" title="${dt.toLocaleDateString('pt-BR')}: ${p===undefined ? 'sem leitura' : nf.format(p)+' páginas'}" style="${p!==undefined ? `background:${cor(p)}` : ''}"></span>`;
       }
     }
-    h += '<h3>Calendário de leitura</h3>' + cal + '</div><p class="note">Quanto mais escuro, mais páginas no dia. Borda tracejada = data futura (previsão).</p>';
-    h += '<h3>Páginas por mês</h3>' + monthBars(porMes, MES.map((m,i) => L.filter(b => b.fim && b.fim.getFullYear()===y && b.fim.getMonth()===i).length));
+    h += '<h3>Calendário de leitura</h3>' + cal + '</div><div class="legend"><span><i style="background:#EDE4D3"></i>sem leitura</span>' + CORES.map((c,k) => `<span><i style="background:${c[1]}"></i>${k ? CORES[k-1][0]+1 : 0}${c[0] < 1e8 ? '–'+c[0] : '+'} pág.</span>`).join('') + '<span><i style="outline:1px dashed var(--terra);outline-offset:-1px"></i>previsão</span></div>';
+    const minMes = Array(12).fill(0); D.forEach(e => minMes[e.d.getMonth()] += e.min);
+    h += '<h3>Páginas por mês</h3>' + monthBars(porMes, MES.map((m,i) => L.filter(b => b.fim && b.fim.getFullYear()===y && b.fim.getMonth()===i).length), minMes);
   } else {
     const est = sum(L, b => (b.pag||0) * (b.ritmo || RITMO_PADRAO) / 60);
     h += mini([[hm(est), 'de leitura (estimado)'], [nf.format(sum(L, b => b.pag)), 'páginas'], [L.length ? hm(est/L.length) : '–', 'por livro, em média']]);
     h += `<p class="note">Sem Diário neste ano: tempo estimado por páginas × ritmo de cada livro (ou ${RITMO_PADRAO} seg/pág).</p>`;
-    const pm = Array(12).fill(0), lm = Array(12).fill(0);
-    L.forEach(b => { if (b.fim && b.fim.getFullYear()===y){ pm[b.fim.getMonth()] += b.pag||0; lm[b.fim.getMonth()]++; } });
-    if (lm.some(Boolean)) h += '<h3>Páginas por mês</h3>' + monthBars(pm, lm) + '<p class="note">Pelo mês de conclusão de cada livro.</p>';
+    const pm = Array(12).fill(0), lm = Array(12).fill(0), mm2 = Array(12).fill(0);
+    L.forEach(b => { if (b.fim && b.fim.getFullYear()===y){ const k = b.fim.getMonth(); pm[k] += b.pag||0; lm[k]++; mm2[k] += (b.pag||0)*(b.ritmo||RITMO_PADRAO)/60; } });
+    if (lm.some(Boolean)) h += '<h3>Páginas por mês</h3>' + monthBars(pm, lm, mm2) + '<p class="note">Pelo mês de conclusão de cada livro; horas estimadas.</p>';
   }
   // destaques
   const comPag = L.filter(b => b.pag), longo = comPag.slice().sort((a,b) => b.pag-a.pag)[0], curto = comPag.slice().sort((a,b) => a.pag-b.pag)[0];
@@ -298,11 +319,12 @@ function renderRetro(L){
     bars('Idiomas', topN(L, b => b.idi, 5)) + bars('Países', topN(L, b => b.pais, 6)) + bars('Autores', topN(L, b => b.a, 6)) + bars('Gêneros', topN(L, b => b.gen, 6)) + '</div>';
   $('#retro').innerHTML = h;
 }
-function monthBars(pags, livros){
-  const mx = Math.max(1, ...pags);
-  return '<div class="months">' + pags.map((p, i) => `<div title="${nf.format(p)} páginas"><b>${livros[i] ? livros[i]+' 📖' : ''}</b><i style="height:${Math.round(100*p/mx)}%"></i>${MES[i]}</div>`).join('') + '</div>'
-    + '<p class="note">Altura = páginas; número em cima = livros terminados no mês.</p>';
+function monthBars(pags, livros, mins){
+  const mx = Math.max(1, ...pags), hh = m => m >= 60 ? Math.round(m/60) + 'h' : (m ? Math.round(m) + 'min' : '');
+  return '<div class="months">' + pags.map((p, i) => `<div title="${nf.format(p)} páginas"><span class="lb">${livros[i] ? `<b>${livros[i]} 📖</b>` : ''}${p ? `<em>${nf.format(Math.round(p))} p</em>` : ''}${mins && mins[i] ? `<em>${hh(mins[i])}</em>` : ''}</span><i style="height:${Math.round(78*p/mx)}%"></i>${MES[i]}</div>`).join('') + '</div>'
+    + '<p class="note">Altura = páginas. Em cima: livros terminados, páginas e horas do mês.</p>';
 }
+
 
 function coverHTML(b, i){
   const ph = `<div class="ph" style="background:${PAL[i % PAL.length]}"><div class="t">${esc(b.t)}</div><div class="a">${esc(b.a)}</div></div>`;
@@ -356,7 +378,7 @@ function render(){
   const q = slug($('#q').value).replace(/-/g,' ');
   const fs = $('#fStatus').value, fo = $('#fOnde').value, ff = $('#fFormato').value, fc = $('#fCat').value;
   let L = BOOKS.map((b,i) => ({...b, i}));
-  if (YEAR) L = L.filter(b => MODE==='lidos' ? leuNoAno(b, YEAR) : b.anoCompra === YEAR);
+  const fa = +$('#fAno').value; if (fa) L = L.filter(b => leuNoAno(b, fa));
   L = L.filter(b => (!fs || b.st===fs) && (!fo || b.onde===fo) && (!ff || b.fmt===ff) && (!fc || b.cat===fc));
   if (q) L = L.filter(b => slug([b.t,b.a,b.ed,b.pais,b.gen,b.proj].join(' ')).replace(/-/g,' ').includes(q));
   const s = $('#sort').value, by = {
