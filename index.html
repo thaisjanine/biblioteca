@@ -63,6 +63,22 @@ dialog::backdrop{background:rgba(30,20,10,.55)}
 .det dt{color:var(--muted)}.det dd{margin:0}
 .x{position:absolute;right:12px;top:8px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--muted)}
 #msg{padding:40px 0;text-align:center;color:var(--muted)}
+
+.retro{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+.retro h3{font:600 19px Fraunces,serif;margin:18px 0 8px}
+.retro h3:first-child{margin-top:0}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:150px;margin-top:8px}
+.months div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--muted)}
+.months i{display:block;width:100%;background:var(--terra);border-radius:4px 4px 0 0;min-height:2px}
+.months b{font-size:10px;color:var(--ink);font-weight:600}
+.cal{display:grid;grid-template-columns:28px repeat(31,minmax(0,1fr));gap:2px;font-size:10px;color:var(--muted);margin-top:8px}
+.cal span{aspect-ratio:1;border-radius:2px;background:#EDE4D3}
+.cal span.vz{background:transparent}
+.cal span.fut{outline:1px dashed var(--terra);outline-offset:-1px}
+.lst{margin:0;padding-left:18px;font-size:14px}.lst li{margin:2px 0}
+.bars div{display:grid;grid-template-columns:120px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.bars i{display:block;height:10px;border-radius:5px;background:var(--navy)}
 footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 </style>
 </head>
@@ -82,6 +98,7 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
     <div><div class="muted" style="font-size:13px;margin-bottom:6px">Leituras</div><div class="mini" id="yRead"></div></div>
     <div><div class="muted" style="font-size:13px;margin-bottom:6px">Compras</div><div class="mini" id="yBuy"></div></div>
   </div>
+  <div class="retro" id="retro"></div>
   <div class="tabs">
     <button class="chip on" data-mode="lidos">Livros lidos</button>
     <button class="chip" data-mode="compras">Livros comprados</button>
@@ -118,6 +135,8 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 <script>
 const ARQUIVO = 'Biblioteca.xlsx';
 const ABA = 'Biblioteca';
+const DIARIO = 'Diário de Leitura';
+const RITMO_PADRAO = 120; // seg/pág, igual à aba Páginas por Dia
 const $ = s => document.querySelector(s);
 const nf = new Intl.NumberFormat('pt-BR');
 const money = (v, c) => new Intl.NumberFormat('pt-BR', {style:'currency', currency:c, maximumFractionDigits:0}).format(v);
@@ -129,12 +148,12 @@ const dateOf = v => v instanceof Date ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PAL = ['#5A1A1A','#1F3A5F','#6E7B5B','#B5532F','#3C2F4F','#7A5C2E','#2F5049'];
 
-let BOOKS = [], YEAR = null, MODE = 'lidos';
+let DIA = [], BOOKS = [], YEAR = null, MODE = 'lidos';
 
 function load(){
   fetch(ARQUIVO + '?v=' + Date.now()).then(r => { if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
   .then(buf => {
-    const wb = XLSX.read(buf, {type:'array', cellDates:true, sheets:[ABA]});
+    const wb = XLSX.read(buf, {type:'array', cellDates:true, sheets:[ABA, DIARIO]});
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[ABA], {defval:null});
     BOOKS = rows.filter(r => txt(r['Livro'])).map(r => {
       const g = k => r[k];
@@ -148,9 +167,12 @@ function load(){
         peso: num(g('Peso (g)')), brl: num(g('Preço R$')), aud: num(g('Preço AU$')), ed: txt(g('Editora')), gen: txt(g('Gênero')),
         pais: txt(g('País')), pub: txt(g('Ano de Publicação')), idi: txt(g('Idioma de Leitura')), aut: txt(g('Autoria')),
         isbn: txt(g('ISBN-13')).replace(/\D/g,''), veio: txt(g('Como veio')), cat: txt(g('Categoria')) || 'Leitura',
-        onde: txt(g('Onde está')), capa: txt(g('Arquivo da capa')), proj: txt(g('Projeto')), p100: txt(g('Penguin 100'))
+        onde: txt(g('Onde está')), capa: txt(g('Arquivo da capa')), ritmo: num(g('Ritmo de Leitura seg/pag')), proj: txt(g('Projeto')), p100: txt(g('Penguin 100'))
       };
     });
+    if (wb.Sheets[DIARIO]) DIA = XLSX.utils.sheet_to_json(wb.Sheets[DIARIO], {defval:null, range:2})
+      .filter(r => r['Data'] instanceof Date && txt(r['Livro']))
+      .map(r => ({d: r['Data'], livro: txt(r['Livro']), pag: num(r['Páginas lidas']) || 0, min: num(r['Minutos (calc)']) || 0, fmt: txt(r['Formato (calc)'])}));
     $('#msg').style.display = 'none';
     $('#upd').textContent = BOOKS.length + ' livros na planilha';
     init();
@@ -210,7 +232,76 @@ function renderYear(){
     [L.filter(b => b.fav).length, 'favoritos'], [mulher, 'escritos por mulheres'], [paises, 'países']]);
   const C = BOOKS.filter(b => b.anoCompra === YEAR);
   $('#yBuy').innerHTML = mini([[C.length, 'livros comprados'], [money(sum(C, b => b.brl), 'BRL'), 'em reais'], [money(sum(C, b => b.aud), 'AUD'), 'em AU$'],
-    [kg(sum(C, b => b.peso)), 'de peso'], [C.filter(b => b.st==='Lido').length, 'já lidos'], [C.filter(b => b.fmt==='Kindle').length, 'no Kindle']]);
+    [kg(sum(C, b => b.peso)), 'de peso'], [C.filter(b => b.st==='Lido').length, 'já lidos'], [C.filter(b => b.fmt==='Kindle').length, 'e-books (Kindle)']]);
+  renderRetro(L);
+}
+
+
+const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const hm = m => { const h = Math.floor(m/60), r = Math.round(m%60); return h ? `${nf.format(h)}h${r ? String(r).padStart(2,'0') : ''}` : `${r} min`; };
+const dkey = d => d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate();
+function topN(arr, f, n){ const c = {}; arr.forEach(b => { const k = f(b); if (k) c[k] = (c[k]||0) + 1; }); return Object.entries(c).sort((a,b) => b[1]-a[1]).slice(0, n); }
+function renderRetro(L){
+  const y = YEAR, hoje = new Date(), D = DIA.filter(e => e.d.getFullYear() === y);
+  const mini = a => `<div class="mini">${a.map(([v,l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+  let h = '<h3>Retrospectiva</h3>';
+  // tempo
+  if (D.length){
+    const ler = sum(D.filter(e => e.fmt !== 'Audible'), e => e.min), ouv = sum(D.filter(e => e.fmt === 'Audible'), e => e.min);
+    const dias = new Map(); D.forEach(e => { if (e.pag > 0 || e.min > 0){ const k = dkey(e.d); dias.set(k, (dias.get(k)||0) + e.pag); } });
+    const ks = [...dias.keys()].sort((a,b) => a-b); let best = 0, cur = 0, prev = null;
+    ks.forEach(k => { const d = new Date(Math.floor(k/10000), Math.floor(k/100)%100 - 1, k%100); cur = (prev && (d - prev) === 864e5) ? cur + 1 : 1; best = Math.max(best, cur); prev = d; });
+    const nDias = (new Date(y,11,31) - new Date(y,0,1))/864e5 + 1;
+    const porMes = Array(12).fill(0); D.forEach(e => porMes[e.d.getMonth()] += e.pag);
+    const mm = porMes.indexOf(Math.max(...porMes));
+    h += mini([[hm(ler+ouv), 'de leitura no total'], [hm(ler), 'lendo (físico e Kindle)'], [hm(ouv), 'ouvindo (Audible)'],
+               [dias.size, `dias com leitura (${Math.round(100*dias.size/nDias)}% do ano)`], [best, 'dias seguidos (maior sequência)'], [dias.size ? hm((ler+ouv)/dias.size) : '–', 'por dia de leitura, em média']]);
+    h += `<p class="note">Tempo calculado pelo Diário: páginas × ritmo do livro (ou ${RITMO_PADRAO} seg/pág). Mês mais forte: ${MES[mm]} (${nf.format(porMes[mm])} páginas). Datas futuras do Diário são previsões e já entram na conta.</p>`;
+    // calendário
+    const max = Math.max(1, ...dias.values());
+    let cal = '<div class="cal">';
+    for (let m = 0; m < 12; m++){
+      cal += `<div>${MES[m]}</div>`;
+      for (let d = 1; d <= 31; d++){
+        const dt = new Date(y, m, d);
+        if (dt.getMonth() !== m){ cal += '<span class="vz"></span>'; continue; }
+        const p = dias.get(dkey(dt)), fut = dt > hoje;
+        const a = p === undefined ? 0 : 0.25 + 0.75*Math.min(1, p/max);
+        cal += `<span class="${fut && p!==undefined ? 'fut' : ''}" title="${dt.toLocaleDateString('pt-BR')}: ${p===undefined ? 'sem leitura' : nf.format(p)+' páginas'}" style="${a ? `background:rgba(181,83,47,${a.toFixed(2)})` : ''}"></span>`;
+      }
+    }
+    h += '<h3>Calendário de leitura</h3>' + cal + '</div><p class="note">Quanto mais escuro, mais páginas no dia. Borda tracejada = data futura (previsão).</p>';
+    h += '<h3>Páginas por mês</h3>' + monthBars(porMes, MES.map((m,i) => L.filter(b => b.fim && b.fim.getFullYear()===y && b.fim.getMonth()===i).length));
+  } else {
+    const est = sum(L, b => (b.pag||0) * (b.ritmo || RITMO_PADRAO) / 60);
+    h += mini([[hm(est), 'de leitura (estimado)'], [nf.format(sum(L, b => b.pag)), 'páginas'], [L.length ? hm(est/L.length) : '–', 'por livro, em média']]);
+    h += `<p class="note">Sem Diário neste ano: tempo estimado por páginas × ritmo de cada livro (ou ${RITMO_PADRAO} seg/pág).</p>`;
+    const pm = Array(12).fill(0), lm = Array(12).fill(0);
+    L.forEach(b => { if (b.fim && b.fim.getFullYear()===y){ pm[b.fim.getMonth()] += b.pag||0; lm[b.fim.getMonth()]++; } });
+    if (lm.some(Boolean)) h += '<h3>Páginas por mês</h3>' + monthBars(pm, lm) + '<p class="note">Pelo mês de conclusão de cada livro.</p>';
+  }
+  // destaques
+  const comPag = L.filter(b => b.pag), longo = comPag.slice().sort((a,b) => b.pag-a.pag)[0], curto = comPag.slice().sort((a,b) => a.pag-b.pag)[0];
+  const vel = L.filter(b => b.ini && b.fim && b.pag && b.fmt !== 'Audible').map(b => ({b, v: b.pag/((b.fim-b.ini)/864e5 + 1)})).sort((a,b) => b.v-a.v)[0];
+  const notaMax = Math.max(0, ...L.map(b => b.nota||0)), melhores = L.filter(b => b.nota === notaMax && notaMax);
+  const li = [];
+  if (longo) li.push(`Mais longo: <b>${esc(longo.t)}</b> (${nf.format(longo.pag)} pág.)`);
+  if (curto && curto !== longo) li.push(`Mais curto: <b>${esc(curto.t)}</b> (${nf.format(curto.pag)} pág.)`);
+  if (vel) li.push(`Mais rápido: <b>${esc(vel.b.t)}</b> (${vel.v.toFixed(0)} pág./dia)`);
+  if (melhores.length) li.push(`Maior nota (${notaMax}): ${melhores.map(b => `<b>${esc(b.t)}</b>`).join(', ')}`);
+  const favs = L.filter(b => b.fav); if (favs.length) li.push(`Favoritos: ${favs.map(b => `<b>${esc(b.t)}</b>`).join(', ')}`);
+  if (li.length) h += '<h3>Destaques</h3><ul class="lst">' + li.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  // perfil
+  const bars = (t, arr) => { if (!arr.length) return ''; const mx = arr[0][1]; return `<div><div class="muted" style="font-size:13px;margin:10px 0 4px">${t}</div><div class="bars">${arr.map(([k,v]) => `<div><span>${esc(k)}</span><i style="width:${100*v/mx}%"></i><span>${v}</span></div>`).join('')}</div></div>`; };
+  h += '<h3>Perfil das leituras</h3><div class="cols">' +
+    bars('Densas × leves', topN(L, b => b.tipo, 3)) + bars('Formato', topN(L, b => b.fmt === 'Audible' ? 'Audible' : b.fmt === 'Kindle' ? 'Kindle' : b.fmt ? 'Físico' : '', 3)) +
+    bars('Idiomas', topN(L, b => b.idi, 5)) + bars('Países', topN(L, b => b.pais, 6)) + bars('Autores', topN(L, b => b.a, 6)) + bars('Gêneros', topN(L, b => b.gen, 6)) + '</div>';
+  $('#retro').innerHTML = h;
+}
+function monthBars(pags, livros){
+  const mx = Math.max(1, ...pags);
+  return '<div class="months">' + pags.map((p, i) => `<div title="${nf.format(p)} páginas"><b>${livros[i] ? livros[i]+' 📖' : ''}</b><i style="height:${Math.round(100*p/mx)}%"></i>${MES[i]}</div>`).join('') + '</div>'
+    + '<p class="note">Altura = páginas; número em cima = livros terminados no mês.</p>';
 }
 
 function coverHTML(b, i){
