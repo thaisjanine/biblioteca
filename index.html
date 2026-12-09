@@ -112,6 +112,7 @@ dialog::backdrop{background:rgba(30,20,10,.55)}
 .book .preco{font-size:11px;color:var(--sage);margin-top:1px}
 .book .prio{font-size:11px;color:var(--terra);margin-top:1px}
 
+.controls .years{padding:10px 0 0}
 .viewtog{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .viewtog button{border:0;background:var(--card);padding:6px 12px;font:14px Inter;cursor:pointer;color:var(--ink)}
 .viewtog button.on{background:var(--ink);color:#fff}
@@ -205,14 +206,16 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
 <div class="controls">
   <div class="search"><span class="muted">⌕</span><input id="q" placeholder="Buscar título, autor, editora, país…" autocomplete="off"></div>
   <div class="filters">
+    <span class="viewtog" id="tgTenho"><button data-v="" class="on">Todos</button><button data-v="Sim">Tenho</button><button data-v="Não">Não tenho</button></span>
+    <span class="viewtog" id="tgFmt"><button data-v="" class="on">Todos</button><button data-v="Físico">Físico</button><button data-v="Kindle">Kindle</button></span>
+  </div>
+  <div class="years" id="anosE"></div>
+  <div class="filters">
     <select id="fStatus"><option value="">Todos os status</option></select>
     <select id="fOnde"><option value="">Qualquer local</option></select>
-    <select id="fFormato"><option value="">Qualquer formato</option></select>
     <select id="fCat"><option value="">Todas as categorias</option></select>
-    <select id="fTenho"><option value="">Tenho ou não</option><option>Sim</option><option>Não</option></select>
     <select id="fProj"><option value="">Todos os projetos</option></select>
     <select id="fClube"><option value="">Todos os clubes</option></select>
-    <select id="fAno"><option value="">Lido em qualquer ano</option></select>
     <select id="sort">
       <option value="titulo">Ordem: título</option>
       <option value="autor">Ordem: autor</option>
@@ -229,7 +232,7 @@ footer{font-size:12px;color:var(--muted);padding:20px 0 40px}
       <option value="pais">Agrupar: país</option><option value="gen">Agrupar: gênero</option><option value="st">Agrupar: status</option>
       <option value="proj">Agrupar: projeto</option><option value="dec">Agrupar: década de publicação</option><option value="onde">Agrupar: onde está</option>
     </select>
-    <span class="viewtog"><button data-v="capas" class="on">Capas</button><button data-v="lombadas">Estante</button></span>
+    <span class="viewtog" id="tgView"><button data-v="capas" class="on">Capas</button><button data-v="lombadas">Estante</button></span>
     <span class="count" id="count"></span>
   </div>
 </div>
@@ -257,7 +260,7 @@ const dateOf = v => v instanceof Date ? v : null;
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PAL = ['#5A1A1A','#1F3A5F','#6E7B5B','#B5532F','#3C2F4F','#7A5C2E','#2F5049'];
 
-let DIA = [], BOOKS = [], YEAR = null, VIEW = 'capas';
+let DIA = [], BOOKS = [], YEAR = null, VIEW = 'capas', F_TENHO = '', F_FMT = '', F_ANO = 0;
 
 function load(){
   fetch(ARQUIVO + '?v=' + Date.now()).then(r => { if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
@@ -296,17 +299,19 @@ const kg = g => (g/1000).toLocaleString('pt-BR', {maximumFractionDigits:1}) + ' 
 
 function init(){
   const fill = (id, key) => { const vals = [...new Set(BOOKS.map(b => b[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt')); $(id).insertAdjacentHTML('beforeend', vals.map(v => `<option>${esc(v)}</option>`).join('')); };
-  fill('#fStatus','st'); fill('#fOnde','onde'); fill('#fFormato','fmt'); fill('#fCat','cat');
+  fill('#fStatus','st'); fill('#fOnde','onde'); fill('#fCat','cat');
   const projs = [...new Set(BOOKS.flatMap(projetosDe))].sort((a,b) => a.localeCompare(b,'pt'));
   $('#fProj').insertAdjacentHTML('beforeend', projs.map(v => `<option>${esc(v)}</option>`).join(''));
   const clubs = [...new Set(BOOKS.flatMap(b => b.clubes))].sort((a,b) => a.localeCompare(b,'pt'));
   $('#fClube').insertAdjacentHTML('beforeend', clubs.map(v => `<option>${esc(v)}</option>`).join(''));
   renderStats(); renderYears();
   const anosLidos = [...new Set(BOOKS.flatMap(b => [isLido(b) ? b.anoLido : null, ...(b.cat==='Leitura' ? b.reli : [])]).filter(Boolean))].sort((a,b) => b-a);
-  $('#fAno').insertAdjacentHTML('beforeend', anosLidos.map(y => `<option value="${y}">Lidos em ${y}</option>`).join(''));
-  ['#q','#fStatus','#fOnde','#fFormato','#fCat','#fTenho','#fProj','#fClube','#fAno','#sort','#grp'].forEach(s => $(s).addEventListener('input', render));
-  document.querySelectorAll('.viewtog button').forEach(bt => bt.onclick = () => { VIEW = bt.dataset.v; document.querySelectorAll('.viewtog button').forEach(x => x.classList.toggle('on', x===bt)); try{localStorage.setItem('bib_view',VIEW)}catch(e){} render(); });
-  try { const v = localStorage.getItem('bib_view'); if (v) { VIEW = v; document.querySelectorAll('.viewtog button').forEach(x => x.classList.toggle('on', x.dataset.v===v)); } } catch(e){}
+  $('#anosE').innerHTML = `<button class="chip on" data-y="">Lidos em qualquer ano</button>` + anosLidos.map(y => `<button class="chip" data-y="${y}">${y}</button>`).join('');
+  $('#anosE').querySelectorAll('.chip').forEach(c => c.onclick = () => { F_ANO = +c.dataset.y || 0; $('#anosE').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x===c)); render(); });
+  [['#tgTenho', v => F_TENHO = v], ['#tgFmt', v => F_FMT = v]].forEach(([sel, set]) => $(sel).querySelectorAll('button').forEach(bt => bt.onclick = () => { set(bt.dataset.v); $(sel).querySelectorAll('button').forEach(x => x.classList.toggle('on', x===bt)); render(); }));
+  ['#q','#fStatus','#fOnde','#fCat','#fProj','#fClube','#sort','#grp'].forEach(s => $(s).addEventListener('input', render));
+  document.querySelectorAll('#tgView button').forEach(bt => bt.onclick = () => { VIEW = bt.dataset.v; document.querySelectorAll('#tgView button').forEach(x => x.classList.toggle('on', x===bt)); try{localStorage.setItem('bib_view',VIEW)}catch(e){} render(); });
+  try { const v = localStorage.getItem('bib_view'); if (v) { VIEW = v; document.querySelectorAll('#tgView button').forEach(x => x.classList.toggle('on', x.dataset.v===v)); } } catch(e){}
   window.addEventListener('hashchange', rota); rota();
   render();
 }
@@ -593,6 +598,12 @@ function coverHTML(b, i){
     + (b.st && b.st!=='A ler' ? `<span class="badge">${b.st === 'Em andamento' && b.pct ? Math.round(b.pct*100)+'%' : b.st}</span>` : '')
     + (b.fav ? `<span class="heart">♥</span>` : '') + `</div>`;
 }
+function fmtEstante(b){
+  if (b.fmt === 'Kindle') return 'Kindle';
+  if (b.fmt === 'Audible') return 'Audible';
+  if (FISICO.includes(b.fmt) || (!b.fmt && b.tenho === 'Sim')) return 'Físico';
+  return '';
+}
 function chaveGrupo(b, k){
   if (k === 'ano') return [isLido(b) && b.anoLido ? String(b.anoLido) : '', ...b.reli.map(y => y + ' (releitura)')].filter(Boolean).length ? [isLido(b) && b.anoLido ? String(b.anoLido) : '', ...b.reli.map(String)].filter(Boolean) : [b.st === 'Lido' ? 'Lido (sem ano)' : 'Ainda não lido'];
   if (k === 'autor') return [b.a].filter(Boolean);
@@ -655,11 +666,11 @@ const stars = n => n ? '★'.repeat(Math.round(n)) + '☆'.repeat(Math.max(0, 5-
 function render(){
   if (!BOOKS.length) return;
   const q = slug($('#q').value).replace(/-/g,' ');
-  const fs = $('#fStatus').value, fo = $('#fOnde').value, ff = $('#fFormato').value, fc = $('#fCat').value;
+  const fs = $('#fStatus').value, fo = $('#fOnde').value, fc = $('#fCat').value;
   let L = BOOKS.map((b,i) => ({...b, i}));
-  const fa = +$('#fAno').value; if (fa) L = L.filter(b => leuNoAno(b, fa));
-  const ft = $('#fTenho').value, fp = $('#fProj').value, fcl = $('#fClube').value;
-  L = L.filter(b => (!fs || b.st===fs) && (!fo || b.onde===fo) && (!ff || b.fmt===ff) && (!fc || b.cat===fc)
+  if (F_ANO) L = L.filter(b => leuNoAno(b, F_ANO));
+  const ft = F_TENHO, fp = $('#fProj').value, fcl = $('#fClube').value;
+  L = L.filter(b => (!fs || b.st===fs) && (!fo || b.onde===fo) && (!F_FMT || fmtEstante(b) === F_FMT) && (!fc || b.cat===fc)
     && (!ft || (ft==='Sim' ? b.tenho==='Sim' : b.tenho!=='Sim')) && (!fp || projetosDe(b).includes(fp)) && (!fcl || b.clubes.includes(fcl)));
   if (q) L = L.filter(b => slug([b.t,b.a,b.ed,b.pais,b.gen,b.proj,...b.clubes].join(' ')).replace(/-/g,' ').includes(q));
   const s = $('#sort').value, by = {
