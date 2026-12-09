@@ -14,12 +14,13 @@ A coluna **Observações** não aparece no site, mas está dentro da planilha, q
 
 ## Como adicionar uma capa
 
-Suba uma imagem `.jpg` na pasta **capas/** com o nome igual ao título do livro,
-em minúsculas, sem acentos e com hífens no lugar de espaços e pontuação:
+Suba a imagem na pasta **capas/** com o nome que aparece na coluna **Arquivo da capa** da planilha
+(ela é calculada a partir do título; pode escrever outro nome por cima). Exemplos:
 
 | Título na planilha | Nome do arquivo |
 |---|---|
 | Crônica da Casa Assassinada | `cronica-da-casa-assassinada.jpg` |
+| Olhos d’Água | `olhos-dagua.jpg` |
 | Memórias do Subsolo - Diário do subsolo | `memorias-do-subsolo-diario-do-subsolo.jpg` |
 
 Ordem que o site usa: capa da pasta `capas/` → capa do Open Library pelo ISBN-13 → capa colorida com o título.
